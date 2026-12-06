@@ -8678,7 +8678,7 @@ function tombTime(tombs, store, id){
 }
 
 const SYNC_TIME_LS = 'syncLastTime';       // 마지막 동기화 시각
-const APP_BUILD = 'v0614-keepalive-ai12';       // 코드 버전(새 파일 적용 여부 확인용)
+const APP_BUILD = 'v0614-keepalive-ai13';       // 코드 버전(새 파일 적용 여부 확인용)
 const SYNC_DRIVE_LS = 'syncDriveEnabled';  // 구글 드라이브 동기화 사용 중인지(자동 동기화 켜짐)
 
 // 현재 기기의 모든 기록을 하나의 객체로 모은다
@@ -16113,7 +16113,13 @@ function render(){
     row.append(no, ok); k.append(p, row); box.appendChild(k);
   }
   if(AI.busy && !AI.ask){ const w = document.createElement('div'); w.className = 'w'; w.textContent = AI.st || '생각하는 중'; box.appendChild(w); }
-  box.scrollTop = (atEnd || AI.busy || !keep) ? box.scrollHeight : keep;
+  const anc = AI.anchor; AI.anchor = null;
+  const ar = anc ? $$('.row', box).find(r => r._m === anc) : null;
+  if(ar){   // 답이 도착하면 맨 아래로 내리지 않고, 내 질문을 채팅창 가운데에 두어 답을 위에서부터 읽게 한다
+    const bt = box.getBoundingClientRect().top, rt = ar.getBoundingClientRect();
+    const want = Math.max(8, (box.clientHeight - rt.height) / 2);
+    box.scrollTop = Math.max(0, box.scrollTop + (rt.top - bt) - want);
+  } else box.scrollTop = (atEnd || AI.busy || !keep) ? box.scrollHeight : keep;
   const sb = $('#aid-send'); if(sb){ sb.classList.toggle('stop', AI.busy); sb.innerHTML = AI.busy ? ICON.stop : ICON.send; sb.title = AI.busy ? '멈추기' : '보내기'; }
 }
 
@@ -16145,7 +16151,8 @@ async function ask(q, label){
   if(!q) q = '첨부한 자료를 요약해 주세요.';
   const atts = AI.att.filter(a => !a.pending && (a.data || a.text));
   AI.att = []; trayRender();
-  AI.h.push({ ts:Date.now(), r:'u', t:label || q, p:label ? q : undefined, f:atts.map(a => ({ n:a.name, k:a.kind })) }); AI.busy = true; AI.st = '생각하는 중'; render();
+  const um = { ts:Date.now(), r:'u', t:label || q, p:label ? q : undefined, f:atts.map(a => ({ n:a.name, k:a.kind })) };
+  AI.h.push(um); AI.busy = true; AI.st = '생각하는 중'; render();
   const ac = new AbortController(); AI.ctrl = ac; const log = []; let restore = false;
   try{
     const contents = [...turns, { role:'user', parts:userParts(q, atts) }];
@@ -16177,7 +16184,7 @@ async function ask(q, label){
     restore = true;
     if(e && e.name === 'AbortError') AI.h.push({ ts:Date.now(), r:'a', t:'멈췄습니다.', err:1 });
     else { console.error('[AI]', e); AI.h.push({ ts:Date.now(), r:'a', t:'AI 응답을 받지 못했습니다. 인터넷을 확인하고 다시 시도해 주세요.', err:1 }); }
-  }finally{ AI.busy = false; AI.ctrl = null; if(AI.ask){ const r = AI.ask.res; AI.ask = null; r(false); } if(restore && !AI.att.length && atts.length) AI.att = atts; trayRender(); render(); }
+  }finally{ AI.busy = false; AI.ctrl = null; if(AI.ask){ const r = AI.ask.res; AI.ask = null; r(false); } if(restore && !AI.att.length && atts.length) AI.att = atts; trayRender(); AI.anchor = um; render(); }
 }
 
 /* ================= 말풍선 메뉴(복사·공유·TXT 내보내기·삭제) ================= */
