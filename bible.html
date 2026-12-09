@@ -3500,6 +3500,7 @@ body.dark .mc-day.done .mc-day-check{color:#15110d;}
 }
 body.dark .hymn-search-btn{color:#10130f;}
 .hymn-search-btn:active{opacity:0.82;}
+.hymn-ly-snip{display:block;font-size:0.8em;font-weight:400;color:var(--text-soft);margin-top:2px;white-space:normal;}
 .hymn-cache-status{
   margin:8px 0 0 0;
   display:flex;flex-direction:column;gap:3px;align-items:flex-end;
@@ -11962,12 +11963,34 @@ function hymnSearchMatch(q){
     if(n>=1 && n<=HYMN_COUNT) return [n];
     return [];
   }
-  const res = [];
+  const res = [], byLy = [], nq = q.replace(/\s+/g,'');
   for(let i=1;i<=HYMN_COUNT;i++){
     const t = HYMN_TITLES[i] || '';
-    if(t.includes(q)){ res.push(i); }
+    if(t.includes(q) || t.replace(/\s+/g,'').includes(nq)){ res.push(i); }
+    else if(nq && hymnLyricsPlain(i).replace(/\s+/g,'').includes(nq)){ byLy.push(i); }
   }
-  return res;
+  return res.concat(byLy);
+}
+// 가사 전문(검색용)
+function hymnLyricsPlain(n){
+  const v = (typeof HYMN_LYRICS !== 'undefined') ? HYMN_LYRICS[n] : null;
+  return v ? v.map(g => g[1].join(' ')).join(' ') : '';
+}
+// 가사에서 검색어가 들어 있는 부분을 짧게 잘라 보여준다(제목에 없을 때만)
+function hymnLyricSnippet(n, q){
+  q = (q||'').trim();
+  if(!q || /^\d+$/.test(q)) return '';
+  if(((HYMN_TITLES[n]||'').replace(/\s+/g,'')).includes(q.replace(/\s+/g,''))) return '';
+  const txt = hymnLyricsPlain(n);
+  const nq = q.replace(/\s+/g,'');
+  // 공백을 무시하고 위치 찾기
+  let idx = -1, map = [], plain = '';
+  for(let i=0;i<txt.length;i++){ if(!/\s/.test(txt[i])){ map.push(i); plain += txt[i]; } }
+  const k = plain.indexOf(nq);
+  if(k < 0) return '';
+  idx = map[k];
+  const st = Math.max(0, idx - 8), en = Math.min(txt.length, map[k + nq.length - 1] + 14);
+  return (st>0?'…':'') + txt.slice(st, en) + (en<txt.length?'…':'');
 }
 
 function runHymnSearch(){
@@ -11998,12 +12021,13 @@ function renderHymnIndex(){
     if(results.length === 0){
       listHtml = '<div class="hymn-no-result">검색 결과가 없습니다.</div>';
     } else {
-      listHtml = results.map(n =>
-        `<button class="hymn-list-item" data-action="hymn-open" data-num="${n}">
+      listHtml = results.map(n => {
+        const sn = hymnLyricSnippet(n, q);
+        return `<button class="hymn-list-item" data-action="hymn-open" data-num="${n}">
           <span class="hymn-list-num">${n}장</span>
-          <span class="hymn-list-title">${escapeHtml(HYMN_TITLES[n]||'')}</span>
-        </button>`
-      ).join('');
+          <span class="hymn-list-title">${escapeHtml(HYMN_TITLES[n]||'')}${sn ? '<span class="hymn-ly-snip">'+escapeHtml(sn)+'</span>' : ''}</span>
+        </button>`;
+      }).join('');
     }
   } else {
     // 전체 목록 (1~645)
