@@ -16074,7 +16074,21 @@ const TOOLS = [{ functionDeclarations:[
   { name:'mark_chapter_read', description:'성경 한 장을 "읽음"으로 표시합니다. 사용자가 요청했을 때만 사용(사용자 확인을 받습니다).',
     parameters:{ type:'OBJECT', properties:{ book:{ type:'STRING', description:BOOK_DESC }, chapter:{ type:'INTEGER' } }, required:['book', 'chapter'] } },
   { name:'set_setting', description:'앱의 보기 설정을 바꿉니다.',
-    parameters:{ type:'OBJECT', properties:{ name:{ type:'STRING', enum:['font_size', 'theme', 'translation_1', 'translation_2', 'immersive', 'read_aloud'], description:'font_size 글자 크기(1~10, 또는 +1/-1), theme 테마(light 기본·snow 흰청·eink 흑백·paper 종이·navy 네이비·dark 다크·eyecare 눈보호), translation_1 첫째 역본(K/S/M), translation_2 둘째 역본(K/S/M/none), immersive 전체보기(on/off), read_aloud 음성 읽기(start/stop)' }, value:{ type:'STRING' } }, required:['name', 'value'] } }
+    parameters:{ type:'OBJECT', properties:{ name:{ type:'STRING', enum:['font_size', 'theme', 'translation_1', 'translation_2', 'immersive', 'read_aloud'], description:'font_size 글자 크기(1~10, 또는 +1/-1), theme 테마(light 기본·snow 흰청·eink 흑백·paper 종이·navy 네이비·dark 다크·eyecare 눈보호), translation_1 첫째 역본(K/S/M), translation_2 둘째 역본(K/S/M/none), immersive 전체보기(on/off), read_aloud 음성 읽기(start/stop)' }, value:{ type:'STRING' } }, required:['name', 'value'] } },
+  { name:'get_original', description:'성경 구절의 원어(구약 히브리어·신약 헬라어) 단어별 분석을 가져옵니다. 기본은 한국어 원전분해로, 단어마다 원문, 어근과 한글 발음, 스트롱 코드, 한국어 문법, 개역개정에서의 번역이 나옵니다(영어는 lang=en). 원어 의미·어근·문법을 설명하기 전에 반드시 이 도구로 확인하세요. 절 범위를 좁게(1~8절) 요청하세요.',
+    parameters:{ type:'OBJECT', properties:{ book:{ type:'STRING', description:BOOK_DESC }, chapter:{ type:'INTEGER' }, verse_from:{ type:'INTEGER', description:'시작 절(생략하면 1절)' }, verse_to:{ type:'INTEGER', description:'끝 절(생략하면 시작 절만, 최대 12절)' }, lang:{ type:'STRING', enum:['ko', 'en'], description:'ko(기본) 한국어 원전분해(원문·어근·한글 발음·문법·개역개정 번역), en 영어 뜻과 문법 코드' } }, required:['book', 'chapter'] } },
+  { name:'lookup_strong', description:'스트롱 번호(H=히브리어, G=헬라어)의 사전 항목을 가져옵니다(원형, 음역, 영어 뜻, 어의 설명). 예: G26, H7225, H2617.',
+    parameters:{ type:'OBJECT', properties:{ code:{ type:'STRING', description:'스트롱 번호 (예: G26, H2617, G0025)' } }, required:['code'] } },
+  { name:'find_word', description:'같은 스트롱 번호의 원어가 쓰인 성경 구절을 찾습니다(원어 단어 연구). 예: 아가페(G26), 헤세드(H2617). 총 횟수와 구절 목록이 나옵니다.',
+    parameters:{ type:'OBJECT', properties:{ code:{ type:'STRING', description:'스트롱 번호 (예: G26, H2617)' }, book:{ type:'STRING', description:'이 책 안에서만 찾을 때(선택)' }, limit:{ type:'INTEGER', description:'최대 구절 수(기본 20, 최대 50)' } }, required:['code'] } },
+  { name:'place_info', description:'성경 지명(도시·산·강·지역)의 위치(위도·경도), 현재 지명, 지명이 나오는 구절을 알려 줍니다(OpenBible 지명 자료). 이름은 영어로 넣으세요(예: Bethel, Jerusalem, Capernaum, Mount Sinai). 한국어 이름은 영어로 바꿔 검색하세요.',
+    parameters:{ type:'OBJECT', properties:{ name:{ type:'STRING', description:'영어 지명 (예: Bethany, Sea of Galilee)' } }, required:['name'] } },
+  { name:'chapter_places', description:'성경 장(또는 절 범위)에 나오는 지명과 위치를 절별로 알려 줍니다.',
+    parameters:{ type:'OBJECT', properties:{ book:{ type:'STRING', description:BOOK_DESC }, chapter:{ type:'INTEGER' }, chapter_to:{ type:'INTEGER', description:'끝 장(선택, 최대 10장 범위)' }, verse_from:{ type:'INTEGER' }, verse_to:{ type:'INTEGER' } }, required:['book', 'chapter'] } },
+  { name:'journey', description:'성경 본문 범위에 지명이 나오는 순서대로 여정(경로)을 만들어 줍니다. 각 지점의 좌표와 지점 사이 직선거리(km)가 나옵니다. 예: 바울 1차 전도여행(행 13~14장), 출애굽 여정(민 33장), 예수님 마지막 주간. 본문 범위는 get_passage로 확인한 뒤 정하세요.',
+    parameters:{ type:'OBJECT', properties:{ book:{ type:'STRING', description:BOOK_DESC }, chapter:{ type:'INTEGER' }, chapter_to:{ type:'INTEGER', description:'끝 장(최대 30장 범위)' }, verse_from:{ type:'INTEGER' }, verse_to:{ type:'INTEGER' }, include_regions:{ type:'BOOLEAN', description:'지방·광야 같은 넓은 지역도 포함(기본 false)' } }, required:['book', 'chapter'] } },
+  { name:'get_commentary', description:'성경 구절·장의 주석을 가져옵니다. 사용자가 "이 구절 주석은 뭐라고 해?"처럼 물을 때 반드시 이 도구로 확인한 뒤 답하고, 어느 주석인지 밝히세요. 한국어 주석(기본): manna(만나주석, 절별 해설·기본값), henry(매튜 헨리 한글, 단락별 긴 해설), gwanju(성경관주, 같은 주제 관련 구절 모음), white(화잇주석). 영어 주석(한국어로 옮겨 설명): matthew-henry(영어 원문), jamieson-fausset-brown(JFB, 간결한 해설), john-gill(침례교 박학한 해설), adam-clarke(문헌·언어 해설), keil-delitzsch(구약 전용, 히브리어 중심), tyndale(타인데일 오픈 스터디 노트, 현대 학자).',
+    parameters:{ type:'OBJECT', properties:{ book:{ type:'STRING', description:BOOK_DESC }, chapter:{ type:'INTEGER' }, verse_from:{ type:'INTEGER', description:'시작 절(생략하면 장 개요와 앞부분)' }, verse_to:{ type:'INTEGER', description:'끝 절(생략하면 시작 절만)' }, source:{ type:'STRING', enum:['manna', 'henry', 'gwanju', 'white', 'matthew-henry', 'jamieson-fausset-brown', 'john-gill', 'adam-clarke', 'keil-delitzsch', 'tyndale'] }, part:{ type:'INTEGER', description:'긴 해설을 이어서 볼 때 쪽 번호(기본 1)' } }, required:['book', 'chapter'] } }
 ] }];
 
 const WRITE_TOOLS = { add_note:1, set_highlight:1, mark_chapter_read:1 };
@@ -16084,8 +16098,228 @@ function confirmUi(text){
   return new Promise(res => { AI.ask = { text, res }; render(); });
 }
 
+
+/* ===== 원어·지도 자료 도구 (ai-data/ 폴더의 JSON을 필요한 만큼만 불러온다) ===== */
+const AID_BASE = 'ai-data/', AID_CACHE = {};
+async function aidJson(path){
+  if(AID_CACHE[path]) return AID_CACHE[path];
+  let r; try{ r = await fetch(AID_BASE + path); }catch(e){ throw new Error('자료를 불러오지 못했습니다(인터넷 연결 확인). ' + path); }
+  if(!r.ok) throw new Error('자료 파일이 없습니다: ' + path + ' (저장소에 ai-data 폴더가 올라가 있어야 합니다)');
+  return (AID_CACHE[path] = await r.json());
+}
+const aidStrong = code => { const m = String(code || '').trim().toUpperCase().match(/^([HG])\s*0*(\d{1,4})([A-Z]?)$/); return m ? { t:m[1], n:('0000' + m[2]).slice(-4), l:m[3] } : null; };
+const aidRef = (r) => { const p = r.split('.'); return bkAbbr(+p[0]) + ' ' + p[1] + ':' + p[2]; };
+const AID_NOTE_PS = '※ 시편 등 일부 책은 절 번호가 역본마다 달라 한 절씩 어긋날 수 있습니다.';
+let AID_PLACES = null, AID_PIDX = null;
+async function aidPlaces(){
+  if(AID_PLACES) return AID_PLACES;
+  AID_PLACES = await aidJson('atlas/places.json'); AID_PIDX = {};
+  AID_PLACES.forEach((pl, i) => pl.v.forEach(r => { (AID_PIDX[r] = AID_PIDX[r] || []).push(i); }));
+  return AID_PLACES;
+}
+const aidKm = (a, b) => { const R = 6371, d = Math.PI / 180, dl = (b[0] - a[0]) * d, dn = (b[1] - a[1]) * d, x = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * d) * Math.cos(b[0] * d) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+const aidMap = pl => 'https://www.openstreetmap.org/?mlat=' + pl.ll[0] + '&mlon=' + pl.ll[1] + '#map=10/' + pl.ll[0] + '/' + pl.ll[1];
+const aidPlName = pl => pl.n + (pl.a && pl.a.length && pl.a[0] !== pl.n ? '(' + pl.a.filter(x => x !== pl.n).slice(0, 2).join(', ') + ')' : '');
+const AID_TYPE = { settlement:'마을·성읍', region:'지역', mountain:'산', river:'강', valley:'골짜기', island:'섬', spring:'샘', hill:'언덕', 'body of water':'물(바다·호수)', wadi:'와디(마른 골짜기)', campsite:'진 친 곳', gate:'성문', structure:'건축물', special:'기타', 'natural area':'자연 지역' };
+const AID_CREDIT = '(자료: STEPBible 원어 TAHOT·TAGNT·TBESH·TBESG CC BY 4.0, OpenBible.info 지명 CC BY 4.0)';
+function aidRange(a, maxSpan){
+  const bk = (function(){ const b = resolveBook(a.book); if(!b) throw new Error('책 이름을 알아보지 못했습니다: ' + a.book); return b; })();
+  const c1 = clamp(+a.chapter || 1, 1, bk[3]); let c2 = clamp(+a.chapter_to || c1, c1, bk[3]); if(c2 - c1 > maxSpan) c2 = c1 + maxSpan;
+  return { bk, c1, c2, vf:(+a.verse_from || 0), vt:(+a.verse_to || 0) };
+}
+function aidInRange(r, R){
+  const p = r.split('.').map(Number); if(p[0] !== R.bk[0] || p[1] < R.c1 || p[1] > R.c2) return false;
+  if(p[1] === R.c1 && R.vf && p[2] < R.vf) return false;
+  if(p[1] === R.c2 && R.vt && p[2] > R.vt) return false;
+  return true;
+}
+const AIX = {
+  async get_original(a, log){
+    const bk = resolveBook(a.book); if(!bk) throw new Error('책 이름을 알아보지 못했습니다: ' + a.book);
+    const c = clamp(+a.chapter || 1, 1, bk[3]); const vf = Math.max(1, +a.verse_from || 1); const vt = Math.min(vf + 11, Math.max(vf, +a.verse_to || vf));
+    const d = await aidJson('orig/' + String(bk[0]).padStart(2, '0') + '/' + c + '.json');
+    const out = []; let n = 0;
+    for(let v = vf; v <= vt; v++){
+      const ws = d[String(v)]; if(!ws) continue;
+      out.push(v + '절: ' + ws.map(w => w[0] + '(' + w[1] + ') ' + w[2] + ' ' + w[3] + ' ' + w[4]).join(' | ')); n += out[out.length - 1].length;
+      if(n > 12000){ out.push('(분량이 많아 여기까지. 이어서 요청하세요)'); break; }
+    }
+    log.push('원어 ' + bk[1] + ' ' + c + (a.verse_from ? ':' + vf + (vt > vf ? '-' + vt : '') : ''));
+    if(!out.length) return '해당 절의 원어 자료가 없습니다(절 번호 확인).';
+    return (bk[0] <= 39 ? '히브리어(TAHOT)' : '헬라어(TAGNT)') + ' · 단어 형식: 원문(음역) 영어뜻 스트롱번호 문법코드. 영어 뜻은 STEPBible의 번역이며 한국어 번역은 직접 하세요.\n' + out.join('\n') + '\n' + (bk[0] === 19 ? AID_NOTE_PS + '\n' : '') + AID_CREDIT;
+  },
+  async lookup_strong(a, log){
+    const k = aidStrong(a.code); if(!k) return '스트롱 번호 형식이 아닙니다(예: G26, H2617).';
+    const d = await aidJson('lex/' + k.t + String(Math.floor(+k.n / 200)).padStart(2, '0') + '.json');
+    const keys = Object.keys(d).filter(x => x.startsWith(k.t + k.n) && (!k.l || x === k.t + k.n + k.l));
+    log.push('스트롱 ' + k.t + k.n);
+    if(!keys.length) return '사전 항목을 찾지 못했습니다: ' + a.code;
+    return keys.slice(0, 5).map(x => { const e = d[x]; return x + ' · ' + e[0] + ' (' + e[1] + ') · 뜻: ' + e[2] + (e[3] ? '\n  ' + e[3].slice(0, 500) : ''); }).join('\n') + '\n' + AID_CREDIT;
+  },
+  async find_word(a, log){
+    const k = aidStrong(a.code); if(!k) return '스트롱 번호 형식이 아닙니다(예: G26, H2617).';
+    const occ = await aidJson('occ_' + k.t + '.json'); const s = occ[k.t + k.n];
+    log.push('단어 연구 ' + k.t + k.n);
+    if(!s) return '이 번호가 쓰인 구절 자료가 없습니다: ' + a.code;
+    let refs = s.split(','); const total = refs.length;
+    if(a.book){ const b = resolveBook(a.book); if(b) refs = refs.filter(r => +r.split('.')[0] === b[0]); }
+    const lim = clamp(+a.limit || 20, 1, 50);
+    let head = ''; try{ const d = await aidJson('lex/' + k.t + String(Math.floor(+k.n / 200)).padStart(2, '0') + '.json'); const key = Object.keys(d).find(x => x.startsWith(k.t + k.n)); if(key) head = d[key][0] + ' (' + d[key][1] + ') ' + d[key][2] + ' — '; }catch(e){}
+    return head + '전체 ' + total + '절' + (a.book ? ', 해당 책 ' + refs.length + '절' : '') + ' 중 ' + Math.min(lim, refs.length) + '절:\n' + refs.slice(0, lim).map(aidRef).join(', ') + '\n' + AID_NOTE_PS + '\n' + AID_CREDIT;
+  },
+  async place_info(a, log){
+    const q = String(a.name || '').trim().toLowerCase(); if(!q) return '지명이 없습니다';
+    const ps = await aidPlaces();
+    let hit = ps.filter(p => p.n.toLowerCase() === q || (p.a || []).some(x => x.toLowerCase() === q));
+    if(!hit.length) hit = ps.filter(p => p.n.toLowerCase().includes(q) || (p.a || []).some(x => x.toLowerCase().includes(q)));
+    log.push('지명 ' + a.name);
+    if(!hit.length) return '찾지 못했습니다. 영어 이름으로 다시 시도하세요(예: Bethel, Capernaum). 장 단위로는 chapter_places를 쓰세요.';
+    hit.sort((x, y) => y.s - x.s);
+    return hit.slice(0, 5).map(p => aidPlName(p) + ' · ' + (AID_TYPE[p.t] || p.t) + ' · 위도 ' + p.ll[0] + ', 경도 ' + p.ll[1] + (p.m ? ' · 현재 지명: ' + p.m : '') + ' · 성경에 ' + p.v.length + '절에 나옴: ' + p.v.slice(0, 10).map(aidRef).join(', ') + (p.v.length > 10 ? ' 등' : '') + '\n  지도: ' + aidMap(p)).join('\n') + '\n※ 고대 지명의 위치는 학자마다 의견이 갈리는 경우가 있어 위치 신뢰도는 지명마다 다릅니다.\n' + AID_CREDIT;
+  },
+  async chapter_places(a, log){
+    const R = aidRange(a, 9); const ps = await aidPlaces();
+    const byV = {};
+    Object.keys(AID_PIDX).forEach(r => { if(aidInRange(r, R)) byV[r] = AID_PIDX[r]; });
+    const keys = Object.keys(byV).sort((x, y) => { const p = x.split('.').map(Number), q = y.split('.').map(Number); return p[1] - q[1] || p[2] - q[2]; });
+    log.push('지명 ' + R.bk[1] + ' ' + R.c1 + (R.c2 > R.c1 ? '~' + R.c2 : ''));
+    if(!keys.length) return '이 범위에 지명 자료가 없습니다.';
+    return keys.map(r => { const p = r.split('.'); return (R.c2 > R.c1 ? p[1] + ':' : '') + p[2] + '절: ' + byV[r].map(i => aidPlName(ps[i]) + ' [' + ps[i].ll[0] + ',' + ps[i].ll[1] + ']').join(', '); }).join('\n') + '\n' + AID_CREDIT;
+  },
+  async journey(a, log){
+    const R = aidRange(a, 29); const ps = await aidPlaces(); const regions = !!a.include_regions;
+    const seen = {}, stops = [];
+    const keys = Object.keys(AID_PIDX).filter(r => aidInRange(r, R)).sort((x, y) => { const p = x.split('.').map(Number), q = y.split('.').map(Number); return p[1] - q[1] || p[2] - q[2]; });
+    keys.forEach(r => AID_PIDX[r].forEach(i => { const pl = ps[i]; if(seen[i] || (!regions && pl.t === 'region')) return; seen[i] = 1; stops.push({ pl, r }); }));
+    log.push('여정 ' + R.bk[1] + ' ' + R.c1 + (R.c2 > R.c1 ? '~' + R.c2 : ''));
+    if(!stops.length) return '이 범위에서 지명을 찾지 못했습니다.';
+    let tot = 0;
+    const lines = stops.map((s, k) => { let seg = ''; if(k){ const d = aidKm(stops[k - 1].pl.ll, s.pl.ll); tot += d; seg = ' (앞 지점에서 직선 약 ' + Math.round(d) + 'km)'; } return (k + 1) + '. ' + aidPlName(s.pl) + (s.pl.m && !/^another name/.test(s.pl.m) ? ' ≈' + s.pl.m : '') + ' [' + s.pl.ll[0] + ',' + s.pl.ll[1] + '] — 처음 나오는 곳 ' + aidRef(s.r) + seg; });
+    return '본문에 지명이 처음 나오는 순서입니다(실제 이동 순서와 다를 수 있으니 본문으로 확인하세요).\n' + lines.join('\n') + '\n직선거리 합계 약 ' + Math.round(tot) + 'km(실제 도로·항로 거리는 더 깁니다)\n' + AID_CREDIT;
+  }
+};
+
+/* ===== 고전 주석 (HelloAO Free Use Bible API, 공개 도메인 주석 · 사용 시점에 인터넷에서 불러옴) ===== */
+const CM_API_BASE = 'https://bible.helloao.org/api/c/';
+const CM_USFM = ['GEN','EXO','LEV','NUM','DEU','JOS','JDG','RUT','1SA','2SA','1KI','2KI','1CH','2CH','EZR','NEH','EST','JOB','PSA','PRO','ECC','SNG','ISA','JER','LAM','EZK','DAN','HOS','JOL','AMO','OBA','JON','MIC','NAM','HAB','ZEP','HAG','ZEC','MAL','MAT','MRK','LUK','JHN','ACT','ROM','1CO','2CO','GAL','EPH','PHP','COL','1TH','2TH','1TI','2TI','TIT','PHM','HEB','JAS','1PE','2PE','1JN','2JN','3JN','JUD','REV'];
+const CM_NAMES = { 'matthew-henry':'매튜 헨리(Matthew Henry)', 'jamieson-fausset-brown':'JFB(Jamieson-Fausset-Brown)', 'john-gill':'존 길(John Gill)', 'adam-clarke':'아담 클라크(Adam Clarke)', 'keil-delitzsch':'카일·델리취(Keil-Delitzsch)', 'tyndale':'타인데일 오픈 스터디 노트(Tyndale)' };
+function cmText(x){
+  if(x == null) return '';
+  if(typeof x === 'string') return x;
+  if(typeof x === 'number') return '';
+  if(Array.isArray(x)) return x.map(cmText).filter(Boolean).join(' ');
+  if(typeof x === 'object'){
+    if(typeof x.text === 'string') return x.text;
+    if(x.content != null) return cmText(x.content);
+    if(x.verses != null) return cmText(x.verses);
+    return '';
+  }
+  return '';
+}
+AIX.get_commentary = async function(a, log){
+  const bk = resolveBook(a.book); if(!bk) throw new Error('책 이름을 알아보지 못했습니다: ' + a.book);
+  const src = CM_NAMES[a.source] ? a.source : 'matthew-henry';
+  if(src === 'keil-delitzsch' && bk[0] > 39) return '카일·델리취는 구약 전용입니다. 다른 주석(source)으로 다시 요청하세요.';
+  const c = clamp(+a.chapter || 1, 1, bk[3]); const vf = +a.verse_from || 0, vt = Math.max(vf, +a.verse_to || vf);
+  const key = 'cm/' + src + '/' + bk[0] + '/' + c;
+  if(!AID_CACHE[key]){
+    let r; try{ r = await fetch(CM_API_BASE + src + '/' + CM_USFM[bk[0] - 1] + '/' + c + '.json'); }catch(e){ throw new Error('주석 서버에 연결하지 못했습니다(인터넷 연결 확인).'); }
+    if(r.status === 404) return CM_NAMES[src] + '에는 ' + bk[2] + ' ' + c + '장 주석이 없습니다. 다른 주석(source)을 시도해 보세요.';
+    if(!r.ok) throw new Error('주석 서버 응답 오류(' + r.status + ')');
+    AID_CACHE[key] = await r.json();
+  }
+  const j = AID_CACHE[key]; const ch = j.chapter || j;
+  const items = Array.isArray(ch.content) ? ch.content : [];
+  const ents = []; let intro = '';
+  items.forEach(it => {
+    if(!it || typeof it !== 'object') return;
+    const t = cmText(it.content != null ? it.content : it).replace(/\s+/g, ' ').trim();
+    if(!t) return;
+    if(it.type === 'verse' || typeof it.number === 'number') ents.push({ n:+it.number || 0, t });
+    else if(!ents.length) intro += (intro ? ' ' : '') + t;
+  });
+  const ii = cmText(ch.introduction || j.introduction).replace(/\s+/g, ' ').trim(); if(ii) intro = ii + (intro ? ' ' + intro : '');
+  log.push('주석 ' + bk[1] + ' ' + c + (vf ? ':' + vf + (vt > vf ? '-' + vt : '') : ''));
+  if(!ents.length && !intro){ return '주석 내용을 해석하지 못했습니다(자료 형식이 예상과 다름): 최상위 항목 ' + Object.keys(j).join(', '); }
+  let out = [];
+  if(vf){
+    let sel = ents.filter(e => e.n >= vf && e.n <= vt);
+    if(!sel.length){ const prev = ents.filter(e => e.n < vf).pop(); if(prev){ sel = [prev]; out.push('※ ' + vf + '절만 따로 해설한 항목은 없고, 아래는 앞쪽 항목(' + prev.n + '절~)에 포함된 해설일 수 있습니다.'); } }
+    out = out.concat(sel.map(e => e.n + '절: ' + e.t));
+  }else{
+    if(intro) out.push('[장 개요] ' + intro.slice(0, 1500));
+    out = out.concat(ents.slice(0, 6).map(e => e.n + '절: ' + e.t));
+    if(ents.length > 6) out.push('(절별 해설 ' + ents.length + '개 중 앞 6개만. 특정 절은 verse_from으로 요청하세요)');
+  }
+  let txt = out.join('\n'); let cut = false;
+  if(txt.length > 7000){ txt = txt.slice(0, 7000); cut = true; }
+  if(!txt.trim()) return '이 범위에 해설 항목이 없습니다.';
+  return CM_NAMES[src] + ' · ' + bk[2] + ' ' + c + '장(영어 원문, 한국어로 옮겨 설명하세요)\n' + txt + (cut ? '\n…(분량이 많아 일부만 가져옴. 절 범위를 좁혀 다시 요청 가능)' : '') + '\n(주석 자료: AO Lab Free Use Bible API, 공개 도메인 고전 주석' + (src === 'tyndale' ? '; Tyndale Open Study Notes는 CC BY-SA 4.0' : '') + ')';
+};
+
+/* ===== 베들레헴 한글 자료 (ai-data/ko, ai-data/cm, lex_ko.json) ===== */
+const AID_KO_CREDIT = '(자료: 베들레헴 데이터 — 원전분해·주석)';
+const CMK_NAMES = { manna:'만나주석', henry:'매튜 헨리 주석(한글판)', gwanju:'성경관주(관련 구절 모음)', white:'화잇주석' };
+AIX.get_original_en = AIX.get_original; AIX.lookup_strong_en = AIX.lookup_strong; AIX.find_word_en = AIX.find_word; AIX.get_commentary_en = AIX.get_commentary;
+AIX.get_original = async function(a, log){
+  if(a.lang === 'en') return AIX.get_original_en(a, log);
+  const bk = resolveBook(a.book); if(!bk) throw new Error('책 이름을 알아보지 못했습니다: ' + a.book);
+  const c = clamp(+a.chapter || 1, 1, bk[3]); const vf = Math.max(1, +a.verse_from || 1); const vt = Math.min(vf + 11, Math.max(vf, +a.verse_to || vf));
+  let d; try{ d = await aidJson('ko/' + String(bk[0]).padStart(2, '0') + '/' + c + '.json'); }catch(e){ return AIX.get_original_en(a, log); }
+  const out = []; let n = 0;
+  for(let v = vf; v <= vt; v++){
+    const ws = d[String(v)]; if(!ws || !ws.length) continue;
+    out.push(v + '절:\n' + ws.map(x => { const q = x.split('|'); return '· ' + q[0] + ' [' + q[2] + (q[3] ? ' ' + q[3] : '') + '] ' + q[1] + ' ' + q[4] + (q[5] && q[5] !== '_' ? ' → ' + q[5] : ''); }).join('\n')); n += out[out.length - 1].length;
+    if(n > 12000){ out.push('(분량이 많아 여기까지. 이어서 요청하세요)'); break; }
+  }
+  log.push('원어 ' + bk[1] + ' ' + c + (a.verse_from ? ':' + vf + (vt > vf ? '-' + vt : '') : ''));
+  if(!out.length) return AIX.get_original_en(a, log);
+  return (bk[0] <= 39 ? '히브리어' : '헬라어') + ' 원전분해(한국어) · 형식: 원문 [어근 한글발음] 스트롱코드 문법 → 개역개정 번역 (_는 대응하는 한국어 없음). 절 번호는 개역개정 기준입니다.\n' + out.join('\n') + '\n' + AID_KO_CREDIT;
+};
+AIX.lookup_strong = async function(a, log){
+  const en = await AIX.lookup_strong_en(a, log);
+  const k = aidStrong(a.code); let head = '';
+  if(k){
+    try{
+      const lk = await aidJson('lex_ko.json'); const e = lk[k.t + k.n];
+      if(e) head = '[개역개정 기준] ' + k.t + k.n + ' · ' + e[0] + ' (' + e[1] + ') · 성경에서 ' + e[2] + '회 쓰임' + (e[3] && e[3].length ? ' · 한국어 번역 예: ' + e[3].join(', ') : '') + '\n';
+    }catch(err){}
+  }
+  return head + en;
+};
+AIX.find_word = async function(a, log){
+  let r = await AIX.find_word_en(a, log);
+  r = r.replace(AID_NOTE_PS + '\n', '');
+  const k = aidStrong(a.code);
+  if(k){ try{ const lk = await aidJson('lex_ko.json'); const e = lk[k.t + k.n]; if(e && e[3] && e[3].length) r = '[한국어 번역 예: ' + e[3].slice(0, 6).join(', ') + ']\n' + r; }catch(err){} }
+  return r + '\n(구절 번호는 개역개정 기준, 원전분해 자료)';
+};
+AIX.get_commentary = async function(a, log){
+  const src = String(a.source || 'manna');
+  if(!CMK_NAMES[src]) return AIX.get_commentary_en(a, log);
+  const bk = resolveBook(a.book); if(!bk) throw new Error('책 이름을 알아보지 못했습니다: ' + a.book);
+  const c = clamp(+a.chapter || 1, 1, bk[3]); const vf = +a.verse_from || 0, vt = Math.max(vf, +a.verse_to || vf);
+  let d; try{ d = await aidJson('cm/' + src + '/' + String(bk[0]).padStart(2, '0') + '/' + c + '.json'); }catch(e){ return CMK_NAMES[src] + '에는 ' + bk[2] + ' ' + c + '장 해설이 없습니다. 다른 주석(source)을 시도해 보세요.'; }
+  const keys = Object.keys(d).map(Number).sort((x, y) => x - y);
+  log.push('주석 ' + bk[1] + ' ' + c + (vf ? ':' + vf + (vt > vf ? '-' + vt : '') : '') + ' ' + CMK_NAMES[src]);
+  let parts = [], note = '';
+  if(vf){
+    let sel = keys.filter(n => n >= vf && n <= vt);
+    if(!sel.length){ const prev = keys.filter(n => n < vf).pop(); if(prev != null){ sel = [prev]; note = '※ ' + vf + '절만 따로 해설한 항목은 없고, 아래는 ' + prev + '절부터 이어지는 해설 항목입니다.\n'; } }
+    if(!sel.length) return CMK_NAMES[src] + '에 이 절의 해설이 없습니다.';
+    sel.forEach(n => parts.push(n + '절 해설:\n' + d[String(n)]));
+  }else{
+    parts.push('이 장에 해설이 있는 절: ' + keys.join(', ') + '\n특정 절은 verse_from으로 요청하세요.');
+    if(d[String(keys[0])]) parts.push(keys[0] + '절 해설:\n' + d[String(keys[0])].slice(0, 2500));
+  }
+  const all = parts.join('\n\n'), PG = 6000, pg = Math.max(1, +a.part || 1), tot = Math.ceil(all.length / PG);
+  if(pg > tot) return '이미 끝까지 전달했습니다(총 ' + tot + '쪽).';
+  return CMK_NAMES[src] + ' · ' + bk[2] + ' ' + c + '장' + (tot > 1 ? ' (' + pg + '/' + tot + '쪽' + (pg < tot ? ', 이어서 보려면 part=' + (pg + 1) : '') + ')' : '') + '\n' + note + all.slice((pg - 1) * PG, pg * PG) + '\n' + AID_KO_CREDIT;
+};
+
 async function runTool(name, a, log){
   a = a || {};
+  if(AIX[name]) return AIX[name](a, log);
   const needBk = () => { const b = resolveBook(a.book); if(!b) throw new Error('책 이름을 알아보지 못했습니다: ' + a.book); return b; };
   if(name === 'get_passage'){
     const bk = needBk(); const c1 = clamp(+a.chapter || 1, 1, bk[3]); let c2 = clamp(+a.chapter_to || c1, c1, bk[3]); if(c2 - c1 > 4) c2 = c1 + 4;
@@ -16209,6 +16443,9 @@ const SYS =
   '- 성경 본문을 인용하거나 내용을 설명하기 전에 get_passage 또는 search_bible로 본문을 확인하세요. 기억으로 본문을 적지 마세요. 인용한 본문은 어느 역본인지 밝히세요.\n' +
   '- 구절은 "요 3:16", "시편 23편", "롬 8:28-30"처럼 적으세요(앱에서 눌러 이동할 수 있게 됩니다).\n' +
   '- 원어(히브리어·헬라어)·역사·지리·주석 내용은 널리 인정된 것만 말하고, 확실하지 않으면 "확실하지 않다"고 밝히세요. 지어내지 마세요.\n' +
+  '- 원어 단어의 뜻·어근·문법을 말할 때는 get_original(한국어 원전분해)·lookup_strong으로 자료를 확인하고, 단어 연구는 find_word로 쓰임을 확인하세요. 자료에 없는 내용은 일반적으로 알려진 범위에서만 말하고 그렇다고 밝히세요. 영어 뜻은 자료의 것이라 한국어 번역은 직접 하세요.\n' +
+  '- 구절·장의 주석을 물으면 get_commentary로 가져와 요약해 답하고 어느 주석인지 밝히세요. 기본은 한국어 주석(만나주석, 필요하면 매튜 헨리 한글판·성경관주·화잇주석)이고, 영어 고전 주석(JFB·길·클라크 등)은 비교가 필요할 때 한국어로 옮겨 설명하세요. 주석 내용을 기억으로 지어내지 마세요. 가져오지 못하면 그렇다고 말하세요.\n' +
+  '- 지명의 위치·경로는 place_info·chapter_places·journey 자료로 답하고, 좌표와 직선거리는 자료의 값만 쓰세요. 고대 지명 위치는 학자마다 다를 수 있다고 밝히세요. 지명은 영어 이름으로 검색하세요.\n' +
   '- 교단·교리마다 입장이 갈리는 주제는 주요 입장을 공정하게 소개하고, 사용자의 교단을 가정하지 마세요.\n' +
   '- 설교·묵상·기도문 초안은 도움 자료입니다. 본문에 근거해 쓰고, 본문에 없는 내용을 본문이 말한다고 하지 마세요.\n' +
   '- 앱을 직접 조작하는 일(이동, 통독표 확인, 설정 변경, 메모·형광펜 저장)은 도구로 수행하세요. 메모·형광펜·읽음 표시는 사용자가 분명히 요청했을 때만 하세요(저장 전에 사용자 확인을 받습니다).\n' +
@@ -16256,9 +16493,15 @@ function chipsFor(){
     ['본문 구조', STRUCT_PROMPT],
     ['저작 이유', '저자가 책 전체가 아니라 지금 보고 있는 본문 단락을 이 자리에 기록한 구체적인 목적과 신학적 의도를 설명해 주세요. 앞뒤 단락과의 흐름 속에서 왜 이 위치인지 밝히고, 본문에 근거한 것과 학자들의 해석이 갈리는 것, 추론은 구분해 주세요. 확인할 수 없는 것은 “확인 불가”라고 써 주세요.'],
     ['원전 분해', ORIG_PROMPT],
+    ['원어 단어별', '지금 보고 있는 본문을 get_original 도구로 가져와서 단어마다 원문·한글 발음·문법·개역개정 번역을 보여 주고, 핵심 단어 2~3개는 뜻과 쓰임을 짧게 설명해 주세요.'],
+    ['만나주석', '지금 보고 있는 본문에 대해 만나주석(get_commentary, source=manna)이 뭐라고 설명하는지 알려 주세요. 절별로 핵심을 요약해 주세요.'],
+    ['매튜헨리 주석', '지금 보고 있는 본문에 대해 매튜 헨리 주석(한글판, source=henry)이 뭐라고 설명하는지 핵심을 요약해 주세요.'],
+    ['관주(관련 구절)', '지금 보고 있는 본문의 성경관주(source=gwanju)에 나오는 관련 구절을 가져와서, 어떤 점에서 연결되는지 간단히 설명해 주세요.'],
+    ['화잇주석', '지금 보고 있는 본문에 대한 화잇주석(source=white) 내용을 알려 주세요. 해당 구절 해설이 없으면 없다고 말해 주세요.'],
+    ['본문 지명·지도', '지금 보고 있는 본문에 나오는 지명을 chapter_places 도구로 찾아서 위치와 의미를 설명해 주세요. 지명이 없으면 없다고 말해 주세요.'],
     ['이 장 요약', '지금 보고 있는 본문을 요약해 주세요.'], ['핵심 메시지·적용', '지금 본문의 핵심 메시지와 오늘 삶에 적용할 점을 알려 주세요.'],
     ['역본 비교', '지금 본문에서 역본마다 표현이 다른 부분을 비교해서 설명해 주세요.'], ['관련 구절', '지금 본문과 연결되는 다른 성경 구절을 찾아 주세요.'], ['묵상 질문', '지금 본문으로 묵상 질문 3개를 만들어 주세요.']];
-  return [['오늘 맥체인 읽기', '오늘 맥체인 통독 본문이 뭐야?'], ['말씀 찾기', '"두려워 말라"가 들어간 구절을 찾아 주세요.'], ['이 앱으로 뭘 할 수 있어?', '이 AI 도우미로 늘성경에서 어떤 일들을 할 수 있는지 알려 주세요.']];
+  return [['오늘 맥체인 읽기', '오늘 맥체인 통독 본문이 뭐야?'], ['단어 연구: 아가페', '"사랑"으로 번역된 헬라어 아가페(G26)의 뜻과 신약에서 쓰인 곳, 개역개정에서의 번역을 알려 주세요.'], ['요 3:16 주석', '요한복음 3장 16절을 만나주석과 매튜 헨리 주석은 어떻게 설명하는지 알려 주세요.'], ['말씀 찾기', '"두려워 말라"가 들어간 구절을 찾아 주세요.'], ['이 앱으로 뭘 할 수 있어?', '이 AI 도우미로 늘성경에서 어떤 일들을 할 수 있는지 알려 주세요.']];
 }
 function updateChips(){
   const box = $('#aid-chips'); if(!box) return; box.replaceChildren();
