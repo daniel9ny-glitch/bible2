@@ -5450,6 +5450,43 @@ body.theme-eink .aivs{ background:#eee; color:#000; border:1px solid #000; }
 
 .aid-bar{ flex:none; padding:6px 12px calc(10px + env(safe-area-inset-bottom,0px)); background:var(--bg); border-top:1px solid var(--line); }
 #ai-dock[data-side="right"] .aid-bar, #ai-dock[data-side="left"] .aid-bar{ padding-bottom:calc(10px + env(safe-area-inset-bottom,0px)); }
+
+.aid-cards{ display:flex; flex-direction:column; gap:8px; align-self:stretch; width:100%; min-width:0; }
+.aid-card{ border:1px solid var(--line); border-radius:12px; background:var(--bg-card,var(--bg)); overflow:hidden; font-size:13px; line-height:1.5; min-width:0; }
+.aid-card > h4{ margin:0; padding:8px 12px; font-size:12.5px; font-weight:700; color:var(--gold); border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:8px; align-items:center; }
+.aid-card > h4 small{ font-weight:400; color:var(--muted,#888); font-size:11px; }
+.aid-card .cb{ padding:8px 12px; }
+.aid-card .cr{ font-size:11px; color:var(--muted,#888); padding:0 12px 8px; }
+.aid-map{ height:230px; width:100%; background:#e9e4d8; }
+.aid-mapfb{ padding:8px 12px; font-size:12.5px; }
+.aid-mapfb div{ padding:2px 0; }
+.aid-mk{ background:var(--gold,#b08d3c); color:#fff; border:2px solid #fff; border-radius:50%; width:22px; height:22px; line-height:18px; text-align:center; font-size:11px; font-weight:700; box-shadow:0 1px 4px rgba(0,0,0,.4); }
+.aid-card .ot{ overflow-x:auto; padding:4px 0; }
+.aid-card table{ border-collapse:collapse; width:100%; font-size:12.5px; }
+.aid-card th{ text-align:left; font-weight:600; color:var(--muted,#888); font-size:11px; padding:3px 8px; white-space:nowrap; }
+.aid-card td{ padding:4px 8px; border-top:1px solid var(--line); vertical-align:top; }
+.aid-card td.og{ font-size:16px; white-space:nowrap; font-family:'SBL Hebrew','Ezra SIL','Times New Roman',serif; }
+.aid-card td.pr{ white-space:nowrap; }
+.aid-card td.gr{ color:var(--muted,#888); font-size:11.5px; }
+.aid-card td.mn{ font-weight:600; }
+.aid-card .vh{ padding:6px 12px 2px; font-weight:700; color:var(--gold); font-size:12px; }
+.aid-card .big{ font-size:22px; padding:4px 12px 0; }
+.aid-card .tags{ display:flex; flex-wrap:wrap; gap:5px; padding:6px 12px 8px; }
+.aid-card .tags span{ border:1px solid var(--line); border-radius:999px; padding:2px 9px; font-size:12px; }
+.aid-card .tabs{ display:flex; gap:4px; padding:6px 10px 0; overflow-x:auto; scrollbar-width:none; }
+.aid-card .tabs button{ flex:none; border:1px solid var(--line); border-radius:999px; background:var(--bg); color:var(--text); font:inherit; font-size:12px; padding:3px 11px; cursor:pointer; }
+.aid-card .tabs button.on{ background:var(--gold); color:#fff; border-color:var(--gold); }
+.aid-card .ctext{ white-space:pre-wrap; max-height:150px; overflow:hidden; position:relative; }
+.aid-card .ctext.open{ max-height:none; }
+.aid-card .more{ display:block; width:100%; border:0; border-top:1px solid var(--line); background:transparent; color:var(--gold); font:inherit; font-size:12px; padding:6px; cursor:pointer; }
+.aid-card .xl{ display:flex; gap:8px; align-items:flex-start; padding:6px 12px; border-top:1px solid var(--line); }
+.aid-card .xl:first-of-type{ border-top:0; }
+.aid-card .xl span{ flex:1; min-width:0; }
+.aid-card .xl button{ flex:none; border:1px solid var(--gold); color:var(--gold); background:transparent; border-radius:999px; font:inherit; font-size:11.5px; padding:2px 9px; cursor:pointer; white-space:nowrap; }
+.aid-bars{ display:flex; align-items:flex-end; gap:1px; height:64px; padding:6px 12px 0; }
+.aid-bars i{ flex:1; background:var(--gold); border-radius:1px 1px 0 0; min-height:1px; opacity:.85; }
+.aid-bars i.ot{ background:#6b8fb5; }
+.aid-bars-l{ display:flex; justify-content:space-between; padding:2px 12px 0; font-size:10.5px; color:var(--muted,#888); }
 .aid-chips{ display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; padding-bottom:6px; }
 .aid-chips::-webkit-scrollbar{ display:none; }
 .aid-chips .aid-chip{ white-space:nowrap; flex:none; font-size:12.5px; padding:5px 11px; }
@@ -16133,6 +16170,121 @@ function aidInRange(r, R){
   if(p[1] === R.c2 && R.vt && p[2] > R.vt) return false;
   return true;
 }
+
+/* ===== 카드 (채팅 답변 아래에 붙는 지도·표·주석 카드) ===== */
+const AI_CARDS = [];
+function cardAdd(c){ try{ AI_CARDS.push(c); }catch(e){} }
+function cardsPack(list){
+  const out = [], seen = {};
+  const cmGroups = {};
+  for(const c of list){
+    if(c.k === 'cm'){
+      const g = cmGroups[c.ref] || (cmGroups[c.ref] = { k:'cm', ref:c.ref, tabs:[] });
+      if(!g.tabs.some(t => t.name === c.name)) g.tabs.push({ name:c.name, text:c.text });
+      if(!out.includes(g)) out.push(g);
+      continue;
+    }
+    const key = JSON.stringify(c); if(seen[key]) continue; seen[key] = 1; out.push(c);
+  }
+  let res = out.slice(0, 8), n = JSON.stringify(res).length;
+  while(n > 70000 && res.length > 1){ res.pop(); n = JSON.stringify(res).length; }
+  return res;
+}
+let _lf = null;
+function loadLeaflet(){
+  if(window.L && window.L.map) return Promise.resolve(window.L);
+  if(_lf) return _lf;
+  _lf = new Promise((res, rej) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(css);
+    const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';
+    sc.onload = () => (window.L && window.L.map) ? res(window.L) : (_lf = null, rej(new Error('leaflet')));
+    sc.onerror = () => { _lf = null; rej(new Error('offline')); };
+    document.head.appendChild(sc);
+  });
+  return _lf;
+}
+function cEl(tag, cls, txt){ const e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; }
+function cardBox(title, sub){ const c = cEl('div', 'aid-card'); const h = cEl('h4'); h.append(cEl('span', '', title)); if(sub) h.append(cEl('small', '', sub)); c.appendChild(h); return c; }
+function goRef(refStr){
+  const m = /^\s*(.+?)\s*(\d+)\s*[:：]\s*(\d+)/.exec(refStr || ''); if(!m) return null;
+  const b = resolveBook(m[1]); return b ? [b[0], +m[2], +m[3]] : null;
+}
+function cardMap(c){
+  const box = cardBox(c.title, c.line ? '여정(본문 등장 순서)' : '추정 위치'); const mp = cEl('div', 'aid-map'); box.appendChild(mp);
+  const fb = () => { mp.className = 'aid-mapfb'; mp.style.height = 'auto'; mp.replaceChildren(); const note = cEl('div', '', '지도를 불러오지 못했습니다(인터넷 연결 필요). 위치 목록:'); mp.appendChild(note); c.pts.forEach((p, i) => mp.appendChild(cEl('div', '', (i + 1) + '. ' + p[0] + ' [' + p[1] + ', ' + p[2] + ']' + (p[3] ? ' · ' + p[3] : '')))); };
+  const init = () => loadLeaflet().then(L => {
+    if(!mp.isConnected) return;
+    const map = L.map(mp, { zoomControl:true, attributionControl:true, scrollWheelZoom:false });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:12, attribution:'© OpenStreetMap' }).addTo(map);
+    const ll = c.pts.map(p => [p[1], p[2]]);
+    if(c.line && ll.length > 1) L.polyline(ll, { color:'#b08d3c', weight:3, opacity:.8, dashArray:'6 5' }).addTo(map);
+    c.pts.forEach((p, i) => { L.marker([p[1], p[2]], { icon:L.divIcon({ className:'', html:'<div class="aid-mk">' + (c.pts.length > 1 ? (i + 1) : '●') + '</div>', iconSize:[22, 22], iconAnchor:[11, 11] }) }).addTo(map).bindPopup('<b>' + escapeHtml(p[0]) + '</b>' + (p[3] ? '<br>' + escapeHtml(p[3]) : '')); });
+    if(ll.length > 1) map.fitBounds(ll, { padding:[24, 24], maxZoom:9 }); else map.setView(ll[0], 9);
+    setTimeout(() => map.invalidateSize(), 60);
+  }).catch(fb);
+  if('IntersectionObserver' in window){ const io = new IntersectionObserver(es => { if(es.some(e => e.isIntersecting)){ io.disconnect(); init(); } }); io.observe(mp); } else init();
+  box.appendChild(cEl('div', 'cr', '위치는 학자들의 추정이며 실제와 다를 수 있습니다 · OpenBible.info(CC BY 4.0) · 지도 © OpenStreetMap'));
+  return box;
+}
+function cardOrig(c){
+  const box = cardBox('원어 분석 · ' + c.ref, c.ot ? '히브리어' : '헬라어');
+  const wrap = cEl('div', 'ot');
+  for(const v of c.vs){
+    wrap.appendChild(cEl('div', 'vh', v.v + '절'));
+    const t = cEl('table'); const th = cEl('tr'); ['원문', '어근·발음', '문법', '개역개정'].forEach(x => th.appendChild(cEl('th', '', x))); t.appendChild(th);
+    for(const w of v.w){
+      const r = cEl('tr'); const og = cEl('td', 'og', w[0]); if(c.ot) og.dir = 'rtl'; r.appendChild(og);
+      r.appendChild(cEl('td', 'pr', w[1] + (w[2] ? ' ' + w[2] : ''))); r.appendChild(cEl('td', 'gr', w[4] || '')); r.appendChild(cEl('td', 'mn', w[5] || '—')); t.appendChild(r);
+    }
+    wrap.appendChild(t);
+  }
+  box.appendChild(wrap); box.appendChild(cEl('div', 'cr', '베들레헴 원전분해 · 스트롱 코드는 답변 본문 참고')); return box;
+}
+function cardWord(c){
+  const box = cardBox('원어 단어 · ' + c.code, c.count ? '성경에 ' + c.count + '회' : '');
+  box.appendChild(cEl('div', 'big', c.lemma + (c.pron ? '  (' + c.pron + ')' : '')));
+  if(c.rend && c.rend.length){ const tg = cEl('div', 'tags'); c.rend.slice(0, 8).forEach(x => tg.appendChild(cEl('span', '', x))); box.appendChild(tg); }
+  if(c.gloss){ const g = cEl('div', 'cb'); g.style.whiteSpace = 'pre-wrap'; g.textContent = c.gloss; box.appendChild(g); }
+  box.appendChild(cEl('div', 'cr', '개역개정 번역 예 · 영어 뜻은 STEPBible(CC BY 4.0)')); return box;
+}
+function cardDist(c){
+  const box = cardBox('쓰인 분포 · ' + c.code, '전체 ' + c.total + '절');
+  const bars = cEl('div', 'aid-bars'); const mx = Math.max(1, ...c.counts);
+  c.counts.forEach((n, i) => { const b = cEl('i', i < 39 ? 'ot' : ''); b.style.height = Math.max(2, Math.round(n / mx * 100)) + '%'; b.title = bkName(i + 1) + ' ' + n + '절'; bars.appendChild(b); });
+  box.appendChild(bars); const l = cEl('div', 'aid-bars-l'); l.append(cEl('span', '', '창세기'), cEl('span', '', '말라기 | 마태'), cEl('span', '', '계시록')); box.appendChild(l);
+  const top = c.counts.map((n, i) => [n, i + 1]).filter(x => x[0]).sort((a, b) => b[0] - a[0]).slice(0, 5);
+  const tg = cEl('div', 'tags'); top.forEach(x => tg.appendChild(cEl('span', '', bkName(x[1]) + ' ' + x[0]))); box.appendChild(tg);
+  box.appendChild(cEl('div', 'cr', '막대: 파랑=구약, 금색=신약 · 개역개정 절 기준')); return box;
+}
+function cardCm(c){
+  const box = cardBox('주석 · ' + c.ref);
+  const body = cEl('div', 'cb'); let cur = 0;
+  const txt = cEl('div', 'ctext'); const more = cEl('button', 'more', '펼쳐서 더 보기'); more.type = 'button';
+  const show = i => { cur = i; txt.textContent = c.tabs[i].text; txt.classList.remove('open'); more.textContent = '펼쳐서 더 보기'; more.style.display = c.tabs[i].text.length > 220 ? '' : 'none'; $$('.tabs button', box).forEach((b, j) => b.classList.toggle('on', j === i)); };
+  if(c.tabs.length > 1){ const tb = cEl('div', 'tabs'); c.tabs.forEach((t, i) => { const b = cEl('button', '', t.name); b.type = 'button'; b.addEventListener('click', () => show(i)); tb.appendChild(b); }); box.appendChild(tb); }
+  else box.querySelector('h4').appendChild(cEl('small', '', c.tabs[0].name));
+  body.appendChild(txt); box.appendChild(body); more.addEventListener('click', () => { const o = txt.classList.toggle('open'); more.textContent = o ? '접기' : '펼쳐서 더 보기'; }); box.appendChild(more);
+  show(0); box.appendChild(cEl('div', 'cr', '저작권이 있는 자료입니다. 사적 묵상·학습용으로만 사용하세요.')); return box;
+}
+function cardXref(c){
+  const box = cardBox(c.title, c.items.length + '개');
+  c.items.forEach(it => {
+    const row = cEl('div', 'xl'); row.appendChild(cEl('span', '', it.t));
+    const g = it.r ? it.r : goRef(it.l);
+    if(g){ const b = cEl('button', '', (it.l || (bkAbbr(g[0]) + ' ' + g[1] + ':' + g[2])) + ' ›'); b.type = 'button'; b.addEventListener('click', () => { try{ openPassage(g[0], g[1], g[2]); }catch(e){} }); row.appendChild(b); }
+    else if(it.l) row.appendChild(cEl('small', '', it.l));
+    box.appendChild(row);
+  });
+  return box;
+}
+function renderCards(cards, parent){
+  for(const c of cards){
+    try{
+      const el = c.k === 'map' ? cardMap(c) : c.k === 'orig' ? cardOrig(c) : c.k === 'word' ? cardWord(c) : c.k === 'dist' ? cardDist(c) : c.k === 'cm' ? cardCm(c) : c.k === 'xref' ? cardXref(c) : null;
+      if(el) parent.appendChild(el);
+    }catch(e){ console.warn('[card]', e); }
+  }
+}
 const AIX = {
   async get_original(a, log){
     const bk = resolveBook(a.book); if(!bk) throw new Error('책 이름을 알아보지 못했습니다: ' + a.book);
@@ -16175,6 +16327,7 @@ const AIX = {
     log.push('지명 ' + a.name);
     if(!hit.length) return '찾지 못했습니다. 영어 이름으로 다시 시도하세요(예: Bethel, Capernaum). 장 단위로는 chapter_places를 쓰세요.';
     hit.sort((x, y) => y.s - x.s);
+    cardAdd({ k:'map', title:aidPlName(hit[0]) + (hit.length > 1 ? ' 외 ' + (Math.min(hit.length, 5) - 1) + '곳' : ''), pts:hit.slice(0, 5).map(p => [aidPlName(p), p.ll[0], p.ll[1], (AID_TYPE[p.t] || p.t) + (p.m ? ' · ' + p.m : '')]) });
     return hit.slice(0, 5).map(p => aidPlName(p) + ' · ' + (AID_TYPE[p.t] || p.t) + ' · 위도 ' + p.ll[0] + ', 경도 ' + p.ll[1] + (p.m ? ' · 현재 지명: ' + p.m : '') + ' · 성경에 ' + p.v.length + '절에 나옴: ' + p.v.slice(0, 10).map(aidRef).join(', ') + (p.v.length > 10 ? ' 등' : '') + '\n  지도: ' + aidMap(p)).join('\n') + '\n※ 고대 지명의 위치는 학자마다 의견이 갈리는 경우가 있어 위치 신뢰도는 지명마다 다릅니다.\n' + AID_CREDIT;
   },
   async chapter_places(a, log){
@@ -16184,6 +16337,7 @@ const AIX = {
     const keys = Object.keys(byV).sort((x, y) => { const p = x.split('.').map(Number), q = y.split('.').map(Number); return p[1] - q[1] || p[2] - q[2]; });
     log.push('지명 ' + R.bk[1] + ' ' + R.c1 + (R.c2 > R.c1 ? '~' + R.c2 : ''));
     if(!keys.length) return '이 범위에 지명 자료가 없습니다.';
+    { const ids = []; keys.forEach(r => byV[r].forEach(i => { if(!ids.includes(i) && ps[i].t !== 'region') ids.push(i); })); if(ids.length) cardAdd({ k:'map', title:R.bk[2] + ' ' + R.c1 + (R.c2 > R.c1 ? '~' + R.c2 : '') + '장 지명', pts:ids.slice(0, 40).map(i => [aidPlName(ps[i]), ps[i].ll[0], ps[i].ll[1], (AID_TYPE[ps[i].t] || ps[i].t)]) }); }
     return keys.map(r => { const p = r.split('.'); return (R.c2 > R.c1 ? p[1] + ':' : '') + p[2] + '절: ' + byV[r].map(i => aidPlName(ps[i]) + ' [' + ps[i].ll[0] + ',' + ps[i].ll[1] + ']').join(', '); }).join('\n') + '\n' + AID_CREDIT;
   },
   async journey(a, log){
@@ -16193,6 +16347,7 @@ const AIX = {
     keys.forEach(r => AID_PIDX[r].forEach(i => { const pl = ps[i]; if(seen[i] || (!regions && pl.t === 'region')) return; seen[i] = 1; stops.push({ pl, r }); }));
     log.push('여정 ' + R.bk[1] + ' ' + R.c1 + (R.c2 > R.c1 ? '~' + R.c2 : ''));
     if(!stops.length) return '이 범위에서 지명을 찾지 못했습니다.';
+    cardAdd({ k:'map', line:1, title:R.bk[2] + ' ' + R.c1 + (R.c2 > R.c1 ? '~' + R.c2 : '') + '장 여정', pts:stops.slice(0, 40).map(x => [aidPlName(x.pl), x.pl.ll[0], x.pl.ll[1], (AID_TYPE[x.pl.t] || x.pl.t) + ' · ' + aidRef(x.r)]) });
     let tot = 0;
     const lines = stops.map((s, k) => { let seg = ''; if(k){ const d = aidKm(stops[k - 1].pl.ll, s.pl.ll); tot += d; seg = ' (앞 지점에서 직선 약 ' + Math.round(d) + 'km)'; } return (k + 1) + '. ' + aidPlName(s.pl) + (s.pl.m && !/^another name/.test(s.pl.m) ? ' ≈' + s.pl.m : '') + ' [' + s.pl.ll[0] + ',' + s.pl.ll[1] + '] — 처음 나오는 곳 ' + aidRef(s.r) + seg; });
     return '본문에 지명이 처음 나오는 순서입니다(실제 이동 순서와 다를 수 있으니 본문으로 확인하세요).\n' + lines.join('\n') + '\n직선거리 합계 약 ' + Math.round(tot) + 'km(실제 도로·항로 거리는 더 깁니다)\n' + AID_CREDIT;
@@ -16274,6 +16429,7 @@ AIX.get_original = async function(a, log){
   }
   log.push('원어 ' + bk[1] + ' ' + c + (a.verse_from ? ':' + vf + (vt > vf ? '-' + vt : '') : ''));
   if(!out.length) return AIX.get_original_en(a, log);
+  { const cv = []; let nw = 0; for(let v = vf; v <= vt && nw < 160; v++){ const ws = d[String(v)]; if(ws && ws.length){ cv.push({ v:v, w:ws.map(x => { const q = x.split('|'); return [q[0], q[2], q[3] || '', q[1], q[4] || '', (q[5] && q[5] !== '_') ? q[5] : '']; }) }); nw += ws.length; } } if(cv.length) cardAdd({ k:'orig', ot:bk[0] <= 39, ref:bk[2] + ' ' + c + ':' + vf + (vt > vf ? '-' + vt : ''), vs:cv }); }
   return (bk[0] <= 39 ? '히브리어' : '헬라어') + ' 원전분해(한국어) · 형식: 원문 [어근 한글발음] 스트롱코드 문법 → 개역개정 번역 (_는 대응하는 한국어 없음). 절 번호는 개역개정 기준입니다.\n' + out.join('\n') + '\n' + AID_KO_CREDIT;
 };
 AIX.lookup_strong = async function(a, log){
@@ -16282,6 +16438,7 @@ AIX.lookup_strong = async function(a, log){
   if(k){
     try{
       const lk = await aidJson('lex_ko.json'); const e = lk[k.t + k.n];
+      if(e) cardAdd({ k:'word', code:k.t + k.n, lemma:e[0], pron:e[1], count:e[2], rend:(e[3] || []).slice(0, 8), gloss:en.split('\n').filter(x => x.indexOf(' · ') > 0 || /^\s/.test(x)).slice(0, 4).join('\n').slice(0, 300) });
       if(e) head = '[개역개정 기준] ' + k.t + k.n + ' · ' + e[0] + ' (' + e[1] + ') · 성경에서 ' + e[2] + '회 쓰임' + (e[3] && e[3].length ? ' · 한국어 번역 예: ' + e[3].join(', ') : '') + '\n';
     }catch(err){}
   }
@@ -16292,6 +16449,7 @@ AIX.find_word = async function(a, log){
   r = r.replace(AID_NOTE_PS + '\n', '');
   const k = aidStrong(a.code);
   if(k){ try{ const lk = await aidJson('lex_ko.json'); const e = lk[k.t + k.n]; if(e && e[3] && e[3].length) r = '[한국어 번역 예: ' + e[3].slice(0, 6).join(', ') + ']\n' + r; }catch(err){} }
+  if(k){ try{ const occ = await aidJson('occ_' + k.t + '.json'); const sx = occ[k.t + k.n]; if(sx){ const cnt = new Array(66).fill(0), rs = sx.split(','); rs.forEach(x => { const b = +x.split('.')[0]; if(b >= 1 && b <= 66) cnt[b - 1]++; }); cardAdd({ k:'dist', code:k.t + k.n, total:rs.length, counts:cnt }); } }catch(err){} }
   return r + '\n(구절 번호는 개역개정 기준, 원전분해 자료)';
 };
 AIX.get_commentary = async function(a, log){
@@ -16313,6 +16471,13 @@ AIX.get_commentary = async function(a, log){
     if(d[String(keys[0])]) parts.push(keys[0] + '절 해설:\n' + d[String(keys[0])].slice(0, 2500));
   }
   const all = parts.join('\n\n'), PG = 6000, pg = Math.max(1, +a.part || 1), tot = Math.ceil(all.length / PG);
+  if(pg === 1){
+    const refL = bk[2] + ' ' + c + '장' + (vf ? ' ' + vf + (vt > vf ? '-' + vt : '') + '절' : '');
+    if(src === 'gwanju'){
+      const items = []; all.split(/\n\n+/).forEach(par => { par = par.replace(/^\d+절 해설:\n/, '').trim(); const m = /^([\s\S]*?)\s*\(([^()]*?\d+\s*[:：]\s*\d+[^()]*?)\)\s*$/.exec(par); if(m) items.push({ t:m[1].slice(0, 160), l:m[2].trim() }); });
+      if(items.length) cardAdd({ k:'xref', title:'관주 · ' + refL, items:items.slice(0, 20) });
+    }else cardAdd({ k:'cm', ref:refL, name:CMK_NAMES[src].replace(/\(.*\)/, '').trim(), text:all.replace(/^\d+절 해설:\n/, '').slice(0, 2600) });
+  }
   if(pg > tot) return '이미 끝까지 전달했습니다(총 ' + tot + '쪽).';
   return CMK_NAMES[src] + ' · ' + bk[2] + ' ' + c + '장' + (tot > 1 ? ' (' + pg + '/' + tot + '쪽' + (pg < tot ? ', 이어서 보려면 part=' + (pg + 1) : '') + ')' : '') + '\n' + note + all.slice((pg - 1) * PG, pg * PG) + '\n' + AID_KO_CREDIT;
 };
@@ -16335,6 +16500,7 @@ async function runTool(name, a, log){
     if(!rs.length) return '찾지 못했습니다(글자가 그대로 일치하는 것만 찾습니다. 다른 표현으로 다시 검색해 보세요)';
     const full = rs.filter(r => !r.partial);
     const pick = (full.length ? full : rs).slice(0, lim);
+    cardAdd({ k:'xref', title:'검색 “' + q.slice(0, 14) + '”', items:pick.slice(0, 15).map(r => ({ t:((r.kHit ? r.ktext : r.sHit ? r.stext : r.mHit ? r.mtext : (r.ktext || r.stext || r.mtext)) || '').slice(0, 90), r:[r.book, r.ch, +String(r.vs).split(/[-,]/)[0] || 1], l:bkAbbr(r.book) + ' ' + r.ch + ':' + r.vs })) });
     return '총 ' + rs.length + '절 중 ' + pick.length + '절\n' + pick.map(r => bkAbbr(r.book) + ' ' + r.ch + ':' + r.vs + ' ' + (r.kHit ? '[개역개정] ' + r.ktext : r.sHit ? '[새번역] ' + r.stext : r.mHit ? '[현대어] ' + r.mtext : (r.ktext || r.stext || r.mtext))).join('\n');
   }
   if(name === 'open_passage'){
@@ -16532,6 +16698,7 @@ function render(){
       const t = document.createElement('div'); t.className = 't'; t.textContent = m.t; bub.appendChild(t);
     } else bub.innerHTML = fmt(m.t);
     row.appendChild(bub);
+    if(m.cards && m.cards.length){ const cw = document.createElement('div'); cw.className = 'aid-cards'; renderCards(m.cards, cw); row.appendChild(cw); }
     const tm = document.createElement('div'); tm.className = 'tm';
     const parts = []; if(m.ts) parts.push(timeLabel(m.ts)); if(m.r === 'a' && m.m) parts.push(m.m);
     tm.append(parts.join(' · '));
@@ -16662,11 +16829,12 @@ async function ask(q, label){
       ctx = [...turns, { role:'user', parts:userParts(q + ob + '\n\n[확정한 본문 구조 — 사용자에게 다시 보여 주지 말고 단어 선별의 기준으로만 쓰세요]\n' + so.text, atts) }];
       AI.st = '원어를 분석하는 중'; render();
     }
+    AI_CARDS.length = 0;
     const out = await runLoop(ctx, ac, log);
     if(out.err){ AI.h.push({ ts:Date.now(), r:'a', t:out.err, err:1 }); restore = true; return; }
     text = out.text;
     if(!text){ AI.h.push({ ts:Date.now(), r:'a', t:'답을 만들지 못했습니다. 질문을 바꾸거나 더 구체적으로 다시 해 보세요.', err:1 }); restore = true; return; }
-    AI.h.push({ ts:Date.now(), r:'a', t:text, m:log.length ? '사용한 기능: ' + Array.from(new Set(log)).join(' · ') : '' }); saveHist();
+    { const cds = AI_CARDS.length ? cardsPack(AI_CARDS) : null; AI.h.push({ ts:Date.now(), r:'a', t:text, m:log.length ? '사용한 기능: ' + Array.from(new Set(log)).join(' · ') : '', cards:cds && cds.length ? cds : undefined }); } saveHist();
   }catch(e){
     restore = true;
     if(e && e.name === 'AbortError') AI.h.push({ ts:Date.now(), r:'a', t:'멈췄습니다.', err:1 });
