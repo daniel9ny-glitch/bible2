@@ -8682,7 +8682,7 @@ function tombTime(tombs, store, id){
 }
 
 const SYNC_TIME_LS = 'syncLastTime';       // 마지막 동기화 시각
-const APP_BUILD = 'v0614-keepalive-ai17';       // 코드 버전(새 파일 적용 여부 확인용)
+const APP_BUILD = 'v0614-keepalive-ai18';       // 코드 버전(새 파일 적용 여부 확인용)
 const SYNC_DRIVE_LS = 'syncDriveEnabled';  // 구글 드라이브 동기화 사용 중인지(자동 동기화 켜짐)
 
 // 현재 기기의 모든 기록을 하나의 객체로 모은다
@@ -16214,8 +16214,8 @@ async function ask(q, label){
   const turns = buildTurns();
   while(turns.length && turns[0].role !== 'user') turns.shift();
   if(!q) q = '첨부한 자료를 요약해 주세요.';
-  const key = (label || q).replace(/\s+/g, '');   // “본문구조 분석”, “원전분해”를 직접 쳐도 칩과 같은 지침으로
-  const kind = /^본문구조(분석)?$/.test(key) ? 'struct' : /^원전분해$/.test(key) ? 'orig' : '';
+  const key = (label || q).replace(/\s+/g, '');   // “본문구조 분석”·“문장 구조 분석”, “원전분해”를 직접 쳐도 칩과 같은 지침으로
+  const kind = /^(본문|문장)(의)?구조(도식)?(분석|분해)?(을|를)?(해줘|해주세요|해줄래|해봐|부탁해|부탁드립니다|해주라)?[.!?]?$/.test(key) ? 'struct' : /^원전(분해|분석)?(을|를)?(해줘|해주세요|해줄래|해봐|부탁해|부탁드립니다|해주라)?[.!?]?$/.test(key) ? 'orig' : '';
   if(kind){ if(!label) label = kind === 'struct' ? '본문 구조' : '원전 분해'; q = kind === 'struct' ? STRUCT_PROMPT : ORIG_PROMPT; }
   const atts = AI.att.filter(a => !a.pending && (a.data || a.text));
   AI.att = []; trayRender();
