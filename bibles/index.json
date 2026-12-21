@@ -1,0 +1,135 @@
+[
+ {
+  "id": "gyn",
+  "name": "개역난외주",
+  "lang": "ko",
+  "headings": true,
+  "notes": true
+ },
+ {
+  "id": "gyhg",
+  "name": "개역한글",
+  "lang": "ko",
+  "headings": false,
+  "notes": false
+ },
+ {
+  "id": "gdbo",
+  "name": "공동번역",
+  "lang": "ko",
+  "headings": false,
+  "notes": true
+ },
+ {
+  "id": "hj-gy",
+  "name": "국한문개역",
+  "lang": "ko",
+  "headings": false,
+  "notes": false
+ },
+ {
+  "id": "hj-gj",
+  "name": "국한문개정",
+  "lang": "ko",
+  "headings": false,
+  "notes": false
+ },
+ {
+  "id": "hj-bg",
+  "name": "국한문병기",
+  "lang": "ko",
+  "headings": false,
+  "notes": false
+ },
+ {
+  "id": "barun",
+  "name": "바른성경",
+  "lang": "ko",
+  "headings": false,
+  "notes": true
+ },
+ {
+  "id": "easyw",
+  "name": "쉬운말",
+  "lang": "ko",
+  "headings": false,
+  "notes": false
+ },
+ {
+  "id": "easy",
+  "name": "쉬운성경",
+  "lang": "ko",
+  "headings": true,
+  "notes": false
+ },
+ {
+  "id": "urimal",
+  "name": "우리말",
+  "lang": "ko",
+  "headings": false,
+  "notes": false
+ },
+ {
+  "id": "catholic",
+  "name": "가톨릭",
+  "lang": "ko",
+  "headings": false,
+  "notes": false
+ },
+ {
+  "id": "kjvko",
+  "name": "킹흠정역",
+  "lang": "ko",
+  "headings": false,
+  "notes": false
+ },
+ {
+  "id": "skjvko",
+  "name": "표준킹",
+  "lang": "ko",
+  "headings": false,
+  "notes": false
+ },
+ {
+  "id": "hgking",
+  "name": "한글킹",
+  "lang": "ko",
+  "headings": false,
+  "notes": false
+ },
+ {
+  "id": "hdi",
+  "name": "현대인",
+  "lang": "ko",
+  "headings": false,
+  "notes": false
+ },
+ {
+  "id": "ceb",
+  "name": "CEB",
+  "lang": "en",
+  "headings": false,
+  "notes": true
+ },
+ {
+  "id": "esv",
+  "name": "ESV",
+  "lang": "en",
+  "headings": false,
+  "notes": true
+ },
+ {
+  "id": "msg",
+  "name": "MSG",
+  "lang": "en",
+  "headings": false,
+  "notes": false
+ },
+ {
+  "id": "nas2020",
+  "name": "NAS2020",
+  "lang": "en",
+  "headings": false,
+  "notes": true
+ }
+]
