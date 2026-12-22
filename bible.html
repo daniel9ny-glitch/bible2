@@ -1456,7 +1456,12 @@ body.fwc2-2[data-fontc2="ridi"] .verse-row .xb .vtext{ -webkit-text-stroke:0.8px
 .rbg-row .rbg-b.orig{ background:var(--bg-card); color:var(--text-mid); font-size:13px; }
 .rbg-row .rbg-b.on{ outline:3px solid var(--gold); outline-offset:1px; }
 /* 영어 칸은 자간 줄임·가로 압축을 쓰지 않는다 */
-body[data-fontc1] .verse-row .xa.xen, body[data-fontc2] .verse-row .xb.xen{ letter-spacing:normal; transform:none; width:100%; }
+body[data-fontc1] .verse-row .xa.xen, body[data-fontc2] .verse-row .xb.xen,
+body[data-fontc1] .verse-row .xa.xor, body[data-fontc2] .verse-row .xb.xor{ letter-spacing:normal; transform:none; width:100%; }
+body[data-fontc1] .verse-row .xa.xor, body[data-fontc2] .verse-row .xb.xor{
+  font-family:'SBL Hebrew','SBL Greek','Noto Serif Hebrew','Ezra SIL','Gentium Plus','Times New Roman','Noto Serif KR',serif; line-height:1.75; word-break:normal;
+}
+.verse-row .xor[dir=rtl]{ text-align:right; }
 
 /* 1열 역본 표시 — 항상 grid-column:2, row:1 (좁은 화면 기준) */
 body.vm2[data-col1="K"] .verse-row .kjv,
@@ -6001,17 +6006,32 @@ function xCellHtml(cls, key, b, c, v){
   if(isAKey(key)) return '<div class="'+cls+' xtr" data-tr="'+id+'"><span class="vtext">'+trCellHtml(id,b,c,v)+'</span></div>';
   const t = xvText(id,b,c,v);
   const inner = (t === undefined) ? (XV.err[id] ? '<span class="xtr-err">역본 파일을 불러오지 못했습니다</span>' : '<span class="xtr-wait">…</span>') : escapeHtml(t);
-  return '<div class="'+cls+(xvLang('X:'+id)==='en'?' xen':'')+'"><span class="vtext">'+inner+'</span></div>';
+  const lg = xvLang('X:'+id);
+  const rtl = (id === 'orig' && b <= 39) ? ' dir="rtl"' : '';
+  return '<div class="'+cls+(lg==='en'?' xen':'')+(lg==='orig'?' xor':'')+'"'+rtl+'><span class="vtext">'+inner+'</span></div>';
 }
-const TR_PROMPT =
- '당신은 성경 번역 전문가이자 한국어 문장가입니다. 아래는 영어 성경("{NAME}")의 한 장에서 가져온 절들입니다({BOOK} {CH}장). '
- + '각 절을 한국어로 번역하세요. 번역의 원칙:\n'
- + '- 원문의 어조와 뉘앙스, 문학적 표현과 문체, 의미를 최대한 살립니다. 탁월한 번역가가 원문의 맛을 살려 쓴 것처럼 자연스럽고 맛깔나는 한국어로 옮깁니다.\n'
- + '- 원문의 리듬과 대구, 수사(비유·강조·반복)를 가능한 한 유지하고, 직역투나 번역투는 피합니다.\n'
- + '- 의역이 지나쳐 의미를 바꾸거나 없는 내용을 덧붙이지 않습니다. 설명·주석·해설을 달지 않습니다.\n'
- + '- 하나님·예수 그리스도·성령 및 인명·지명은 한국 교회에서 널리 쓰는 표기(개역개정 계열)를 따릅니다. LORD는 "여호와"로 옮깁니다.\n'
- + '- 절 번호마다 한 항목씩 번역하고, 절을 합치거나 나누지 않습니다. 원문에 대괄호([ ])나 중괄호가 있어도 번역문에는 쓰지 않습니다. 시편의 표제는 그 절 안에서 자연스럽게 옮깁니다.\n'
- + '출력은 JSON 객체 하나만: {"절번호":"번역문", ...} 형식으로, 입력에 있는 모든 절 번호를 빠짐없이 포함하세요.';
+const TR_CORE =
+   '당신은 성경 번역 전문가이자 한국어 문장가입니다. 탁월한 번역가가 원문 특유의 감성을 살려 옮긴 것처럼, 다음 원칙으로 번역하세요.\n'
+ + '- 원문의 어조·감성·문체·뉘앙스·의미를 최대한 살립니다. 직역투·번역투를 피하고 자연스럽고 맛깔나는 한국어로 옮깁니다.\n'
+ + '- 문학적 장치와 특성(평행법·교차대구·대구·두운·언어유희·반복·수사적 의문·강조·생략·리듬)을 가능한 한 한국어에서도 살립니다. 시·노래·잠언·예언·서사·서신 등 장르의 결을 구분해 문체를 달리합니다.\n'
+ + '- 원문의 문법적 성(性)·수(數)·격(格)·태(態)·시제·법이 뜻이나 어감에 영향을 줄 때는 한국어로 드러나게 합니다(예: 너/너희, 그/그들, 능동·수동·중간태의 차이, 완료·미완료의 시간감, 어순에 따른 강조). 다만 한국어로 어색하면 자연스러움을 우선합니다.\n'
+ + '- 의미를 바꾸거나 없는 내용을 덧붙이지 않습니다. 설명·주석·해설·괄호 설명을 달지 않습니다.\n'
+ + '- 하나님·예수 그리스도·성령 및 인명·지명은 한국 교회에서 널리 쓰는 표기(개역개정 계열)를 따릅니다. 하나님의 이름(YHWH, LORD)은 "여호와"로 옮깁니다.\n'
+ + '- 절 번호마다 한 항목씩 번역하고, 절을 합치거나 나누지 않습니다. 원문의 대괄호·중괄호·기호는 번역문에 쓰지 않습니다. 시편 표제는 그 절 안에서 자연스럽게 옮깁니다.\n';
+const TR_OUT = '출력은 JSON 객체 하나만: {"절번호":"번역문", ...} 형식으로, 입력에 있는 모든 절 번호를 빠짐없이 포함하세요.';
+function trPrompt(id, name, bname, c){
+  const info = xvInfo(id) || {}, lang = info.lang || 'en';
+  let head;
+  if(lang === 'orig'){
+    head = '아래는 성경 원문(구약은 히브리어, 신약은 헬라어)의 한 장입니다(' + bname + ' ' + c + '장). 각 절은 {"text":원문, "words":"어절 정보"} 로 주어집니다. '
+      + 'words 는 어절마다 "원문|영어 뜻|문법코드" 이며 "/" 는 접두사·접미사의 경계입니다. 문법코드(STEPBible 형태소 코드: 품사·시제·태·법·인칭·성·수·격)를 읽어 성·수·격·태를 정확히 반영하되, 영어 뜻은 참고만 하고 원문 자체를 읽어서 번역하세요.\n';
+  } else if(id === 'kjv'){
+    head = '아래는 영어 성경 "' + name + '"(1611 흠정역 계열)의 한 장입니다(' + bname + ' ' + c + '장). 흠정역 특유의 장엄하고 고풍스러운 문어체의 격조와 운율을 한국어로 살려, 엄숙하되 아름다운 문체로 번역하세요(예: "~하시니라", "~이르시되" 같은 예스러운 어미를 알맞게).\n';
+  } else {
+    head = '아래는 영어 성경 "' + name + '"의 한 장입니다(' + bname + ' ' + c + '장). 이 역본의 문체(현대적·구어적·문학적 등)와 어조를 한국어에서 같은 결로 살려 번역하세요.\n';
+  }
+  return head + TR_CORE + TR_OUT;
+}
 async function trChapter(id, b, c, opts){
   const key = trKey(id,b,c);
   if(TR.busy[key]) return;
@@ -6022,16 +6042,23 @@ async function trChapter(id, b, c, opts){
   const arr = Array.isArray(ch) ? ch : (ch.v||[]); const off = (!Array.isArray(ch) && ch.z) ? 0 : 1;
   const todo = [];
   for(let i=0;i<arr.length;i++){ const v = i+off; const t = xvText(id,b,c,v); if(t && !have[v]) todo.push([v,t]); }
+  // 원문은 어절별 문법 정보(ai-data/orig)를 함께 보내 성·수·격·태를 정확히 읽게 한다
+  let morph = null;
+  if(id === 'orig' && todo.length && G.aidJson){ try{ morph = await G.aidJson('orig/' + String(b).padStart(2,'0') + '/' + c + '.json'); }catch(e){ morph = null; } }
   if(!todo.length) return;
   const key0 = G && G.apiKey && G.apiKey();
   if(!key0){ TR.err[key] = 'nokey'; trPaint(id,b,c); return; }
   TR.busy[key] = true; TR.err[key] = null; trPaint(id,b,c);
   try{
-    const CH = 28; let bname = ''; try{ const bb = (typeof findBook === 'function') ? findBook(b) : bible.B.find(x => x[0] === b); bname = bb ? bb[2] : ''; }catch(e){} if(!bname) bname = '책'+b;
+    const CH = (id === 'orig') ? 10 : 28; let bname = ''; try{ const bb = (typeof findBook === 'function') ? findBook(b) : bible.B.find(x => x[0] === b); bname = bb ? bb[2] : ''; }catch(e){} if(!bname) bname = '책'+b;
     for(let i=0;i<todo.length;i+=CH){
-      const part = todo.slice(i,i+CH), inp = {}; part.forEach(([v,t]) => inp[v] = t);
+      const part = todo.slice(i,i+CH), inp = {};
+      part.forEach(([v,t]) => {
+        const ws = morph && morph[String(v)];
+        inp[v] = ws ? { text:t, words: ws.map(w => w[0] + '|' + w[2] + '|' + w[4]).join(' ; ') } : t;
+      });
       const body = {
-        systemInstruction:{ parts:[{ text: TR_PROMPT.replace('{NAME}', xvName(id)).replace('{BOOK}', bname).replace('{CH}', c) }] },
+        systemInstruction:{ parts:[{ text: trPrompt(id, xvName(id), bname, c) }] },
         contents:[{ role:'user', parts:[{ text: JSON.stringify(inp) }] }],
         generationConfig:{ temperature:0.5, responseMimeType:'application/json', maxOutputTokens:8192 }
       };
@@ -6171,15 +6198,16 @@ function viewModeLabel(){
 function isSingleMode(){ return col2Trans === 'none'; }
 // 대조 모드에서 두 번째(보조) 역본이 무엇인지
 function secondaryTrans(){ return col2Trans; }
+function xLangTag(x){ return x.lang==='en' ? '<span class="trans-opt-sub">EN</span>' : (x.lang==='orig' ? '<span class="trans-opt-sub">원어</span>' : ''); }
 function transSheetHtml(){
   const check = '<span class="trans-opt-check">'+checkIcon()+'</span>';
   const xs = xvList();
   const btn1 = (k, label) => `<button class="trans-opt${k===col1Trans?' on':''}" data-action="pick-col1" data-tv="${k}"><span>${label}</span>${check}</button>`;
   const btn2 = (k, label) => `<button class="trans-opt${k===col2Trans?' on':''}" data-action="pick-col2" data-tv="${k}"><span>${label}</span>${check}</button>`;
   let col1Btns = TRANS_KEYS.map(k => btn1(k, TRANS_LABEL[k])).join('');
-  col1Btns += xs.map(x => btn1('X:'+x.id, escapeHtml(x.name)+(x.lang==='en'?'<span class="trans-opt-sub">EN</span>':''))).join('');
+  col1Btns += xs.map(x => btn1('X:'+x.id, escapeHtml(x.name)+xLangTag(x))).join('');
   let col2Btns = btn2('none','없음') + TRANS_KEYS.filter(k => k !== col1Trans).map(k => btn2(k, TRANS_LABEL[k])).join('');
-  col2Btns += xs.filter(x => 'X:'+x.id !== col1Trans).map(x => btn2('X:'+x.id, escapeHtml(x.name)+(x.lang==='en'?'<span class="trans-opt-sub">EN</span>':''))).join('');
+  col2Btns += xs.filter(x => 'X:'+x.id !== col1Trans).map(x => btn2('X:'+x.id, escapeHtml(x.name)+xLangTag(x))).join('');
   // AI 번역본: 외국어 역본마다 '한국어 번역본'이 하나씩 생긴다(고른 장부터 번역·저장되고, 단일 역본으로도 볼 수 있다)
   const ais = xs.filter(x => x.lang !== 'ko');
   const aiLabel = x => 'AI번역 · '+escapeHtml(x.name)+(trCount(x.id)?'<span class="trans-opt-sub">'+trCount(x.id)+'장</span>':'');
@@ -17170,7 +17198,7 @@ async function gGen(key, body, sig){
   return res;
 }
 
-window.__neulGen = { gGen, apiKey };
+window.__neulGen = { gGen, apiKey, aidJson };
 const SYS =
   '당신은 "늘성경" 앱(개역개정·새번역·현대어 대조 성경 앱) 안에 들어 있는 AI 도우미입니다. 한국어로 답하고, 성경 읽기·묵상·공부·설교 준비를 돕습니다. ' +
   '사용자는 목회자일 수도, 일반 성도일 수도 있습니다. 어려운 신학 용어는 풀어서 설명하세요.\n' +
