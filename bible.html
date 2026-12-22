@@ -5904,21 +5904,23 @@ function xvList(){ return XV.index || []; }
 function xvInfo(id){ return xvList().find(x => x.id === id) || null; }
 function xvName(id){ const i = xvInfo(id); return i ? i.name : id; }
 function xvLang(k){ if(isAKey(k)) return 'ko'; const id = isXKey(k) ? k.slice(2) : k; const i = xvInfo(id); return i ? i.lang : 'ko'; }
-async function xvFetchJson(url){
+async function xvFetchJson(url, fresh){
+  // fresh=true(목록 index.json): 항상 네트워크 먼저 → 새 역본을 올리면 바로 보인다(실패하면 보관본 사용)
+  // fresh=false(역본 본문): 보관본 먼저 → 한 번 받으면 오프라인에서도 열린다
+  let c = null;
+  try{ if(window.caches) c = await caches.open('neul-xv-v1'); }catch(e){}
+  if(c && !fresh){
+    try{ const r0 = await c.match(url); if(r0) return await r0.json(); }catch(e){}
+  }
   try{
-    if(window.caches){
-      const c = await caches.open('neul-xv-v1');
-      let r = await c.match(url);
-      if(r) return await r.json();
-      r = await fetch(url, {cache:'no-cache'});
-      if(!r.ok) throw new Error(r.status);
-      try{ await c.put(url, r.clone()); }catch(e){}
-      return await r.json();
-    }
-  }catch(e){ /* 캐시 실패 시 아래 일반 fetch */ }
-  const r2 = await fetch(url);
-  if(!r2.ok) throw new Error(r2.status);
-  return await r2.json();
+    const r = await fetch(url, {cache:'no-cache'});
+    if(!r.ok) throw new Error(r.status);
+    if(c){ try{ await c.put(url, r.clone()); }catch(e){} }
+    return await r.json();
+  }catch(e){
+    if(c && fresh){ const r1 = await c.match(url); if(r1) return await r1.json(); }
+    throw e;
+  }
 }
 function xvLoadIndex(){
   if(XV.index) return Promise.resolve(XV.index);
@@ -5926,7 +5928,7 @@ function xvLoadIndex(){
   XV.loading = (async () => {
     try{
       let idx = null;
-      try{ idx = await xvFetchJson('bibles/index.json'); }
+      try{ idx = await xvFetchJson('bibles/index.json', true); }
       catch(e){ try{ idx = JSON.parse(localStorage.getItem('xv-index')||'null'); }catch(_){} }
       if(Array.isArray(idx)){ XV.index = idx; try{ localStorage.setItem('xv-index', JSON.stringify(idx)); }catch(e){} }
       else XV.index = [];
