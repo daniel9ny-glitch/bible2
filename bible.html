@@ -1456,6 +1456,14 @@ body.fwc2-2[data-fontc2="ridi"] .verse-row .xb .vtext{ -webkit-text-stroke:0.8px
   font-weight:800;font-size:16px;font-family:var(--ui-font);cursor:pointer;padding:0;
   display:flex;align-items:center;justify-content:center;
 }
+.tr-redo-btn{
+  margin-top:6px;width:100%;height:44px;border-radius:11px;box-sizing:border-box;
+  border:1px solid var(--line);background:var(--bg-hover);color:var(--text-mid);
+  font-family:var(--ui-font);font-size:14.5px;font-weight:700;cursor:pointer;
+  transition:background 0.14s,color 0.14s;
+}
+.tr-redo-btn:active{ background:var(--gold);color:#fff;border-color:var(--gold); }
+body.dark .tr-redo-btn:active{ color:#10130f; }
 .rbg-row .rbg-b.orig{ background:var(--bg-card); color:var(--text-mid); font-size:13px; }
 .rbg-row .rbg-b.on{ outline:3px solid var(--gold); outline-offset:1px; }
 /* 영어 칸은 자간 줄임·가로 압축을 쓰지 않는다 */
@@ -6026,7 +6034,7 @@ const TR_CORE =
  + '- 원문의 관용구·은유는 같은 뜻과 같은 느낌이 나는 한국어 표현으로 옮기되, 새로운 뜻을 더하지 않습니다. 형용사·부사·강조어도 하나하나 빠뜨리지 않습니다.\n'
  + '- 같은 장 안에서 청중에 대한 호칭(너/너희, 당신/여러분)과 어미(반말·존댓말)는 화자와 청중이 같으면 처음부터 끝까지 통일합니다. 편지글에서 공동체를 부를 때는 "당신"이 아니라 "여러분"을 씁니다.\n'
  + '- 하나님·예수 그리스도·성령 및 인명·지명의 표기에만 한국 교회에서 널리 쓰는 표기(개역개정 계열)를 씁니다. 하나님의 이름(YHWH, LORD, GOD)은 "여호와"로 옮깁니다. 표기 외의 문장은 개역개정 문구를 따라가지 말고 이 역본의 말씨를 따릅니다.\n'
- + '- 입력의 따옴표(큰따옴표)는 번역문에 쓰지 않습니다. 대화 인용은 문장 속 어미와 서술("~라고 말했다")로 자연스럽게 드러냅니다.\n'
+ + '- 입력 본문에 큰따옴표가 있으면 번역문에도 같은 자리에 큰따옴표를 씁니다(여는 따옴표는 입력이 연 절에, 닫는 따옴표는 입력이 닫은 절에). 입력에 없는 곳에 따옴표를 새로 만들거나 옮기지 않고, 입력에 따옴표가 없으면 쓰지 않습니다.\n'
  + '- 절 번호마다 한 항목씩 번역하고, 절을 합치거나 나누지 않습니다. 원문의 대괄호·중괄호·기호는 번역문에 쓰지 않습니다. 시편 표제는 그 절 안에서 자연스럽게 옮깁니다.\n';
 const TR_OUT = '출력은 JSON 객체 하나만: {"절번호":"번역문", ...} 형식으로, 입력에 있는 모든 절 번호를 빠짐없이 포함하세요.';
 function trPrompt(id, name, bname, c){
@@ -6051,7 +6059,8 @@ async function trChapter(id, b, c, opts){
   const ch = (d[b]||{})[c]; if(!ch) return;
   const arr = Array.isArray(ch) ? ch : (ch.v||[]); const off = (!Array.isArray(ch) && ch.z) ? 0 : 1;
   const todo = [];
-  for(let i=0;i<arr.length;i++){ const v = i+off; const t = xvText(id,b,c,v); if(t && !have[v]) todo.push([v,t]); }
+  const force = !!(opts && opts.force);   // 다시 번역: 저장된 번역은 새 번역이 올 때까지 남겨 두고, 모든 절을 새로 번역해 덮어쓴다
+  for(let i=0;i<arr.length;i++){ const v = i+off; const t = xvText(id,b,c,v); if(t && (force || !have[v])) todo.push([v,t]); }
   // 원문은 어절별 문법 정보(ai-data/orig)를 함께 보내 성·수·격·태를 정확히 읽게 한다
   let morph = null;
   if(id === 'orig' && todo.length && G.aidJson){ try{ morph = await G.aidJson('orig/' + String(b).padStart(2,'0') + '/' + c + '.json'); }catch(e){ morph = null; } }
@@ -6097,6 +6106,31 @@ function trCellHtml(id,b,c,v){
   if(e === 'nokey') return '<span class="xtr-wait">AI 도우미에서 Gemini API 키를 먼저 설정하면 번역됩니다.</span>';
   if(e === 'fail') return '<span class="xtr-err" data-action="tr-retry">번역에 실패했습니다. 눌러서 다시 시도</span>';
   return '<span class="xtr-wait">번역 중…</span>';
+}
+// 지금 화면에 AI번역 칸으로 보이는 장 목록
+function trVisibleChapters(){
+  const out = [], seen = {};
+  if(typeof state === 'undefined' || state.view !== 'reading') return out;
+  document.querySelectorAll('.verse-block[data-book]').forEach(el => {
+    const cell = el.querySelector('[data-tr]'); if(!cell) return;
+    const id = cell.dataset.tr, b = +el.dataset.book, c = +el.dataset.ch, k = id+':'+b+':'+c;
+    if(!seen[k]){ seen[k] = 1; out.push({id:id, b:b, c:c}); }
+  });
+  return out;
+}
+function trChapLabel(items){
+  const nm = items.map(x => { let n = ''; try{ const bb = findBook(x.b); n = bb ? bb[2] : ''; }catch(e){} return (n || ('책'+x.b)) + ' ' + x.c + '장'; });
+  return nm.length <= 2 ? nm.join(', ') : nm.length + '개 장';
+}
+async function trRedoVisible(){
+  const items = trVisibleChapters(); if(!items.length) return;
+  if(!confirm(trChapLabel(items) + '의 AI번역을 새 지침으로 다시 번역할까요?\n(번역이 끝날 때까지 기존 번역이 보이고, 새 번역이 오면 바뀝니다. AI 사용량이 소모됩니다)')) return;
+  showToast('다시 번역을 시작했습니다');
+  await Promise.all(items.map(x => trChapter(x.id, x.b, x.c, {force:true})));
+  const errs = items.map(x => TR.err[trKey(x.id,x.b,x.c)]).filter(Boolean);
+  if(errs.indexOf('nokey') >= 0) showToast('AI 도우미에서 Gemini API 키를 먼저 설정해 주세요');
+  else if(errs.length) showToast('일부 절의 번역에 실패했습니다. 다시 눌러 주세요');
+  else showToast('다시 번역을 마쳤습니다');
 }
 function trPaint(id,b,c){
   document.querySelectorAll('.verse-block[data-book="'+b+'"][data-ch="'+c+'"]').forEach(el => {
@@ -15405,6 +15439,13 @@ function readBgCardHtml(){
     + '<span class="more-label">본문 배경색<span class="more-sub">성경 본문 화면의 바탕색 (글자색은 자동)</span></span></div>'
     + '<div class="rbg-sw">'+sw+'</div></div>';
 }
+function trRedoCardHtml(){
+  const items = trVisibleChapters(); if(!items.length) return '';
+  return '<div class="more-row font-tr-card tr-redo-row">'
+    + '<div class="font-tr-card-top"><span class="more-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></span>'
+    + '<span class="more-label">AI번역<span class="more-sub">'+escapeHtml(trChapLabel(items))+'을 새 지침으로 다시 번역</span></span></div>'
+    + '<button class="tr-redo-btn" data-tredo="1">이 장 다시 번역</button></div>';
+}
 function transColorCardHtml(){
   const isDark = document.body.classList.contains('dark');
   const palette = isDark ? TRANS_COLOR_PALETTE.dark : TRANS_COLOR_PALETTE.light;
@@ -15688,6 +15729,7 @@ function openMoreSheet(){
     +   fontTrCardHtml()
     +   transColorCardHtml()
     +   readBgCardHtml()
+    +   trRedoCardHtml()
     + '</div>'
     + '</div>';
   document.body.appendChild(ov);
@@ -15696,6 +15738,12 @@ function openMoreSheet(){
 
   ov.addEventListener('click', e => {
     if(e.target === ov){ closeSheet(); return; }
+    const redoBtn = e.target.closest('[data-tredo]');
+    if(redoBtn){
+      e.stopPropagation();
+      trRedoVisible();
+      return;
+    }
     const rbgBtn = e.target.closest('[data-rbg]');
     if(rbgBtn){
       e.stopPropagation();
