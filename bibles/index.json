@@ -131,5 +131,20 @@
   "lang": "en",
   "headings": false,
   "notes": true
+ },
+ {
+  "id": "kjv",
+  "name": "KJV (King James)",
+  "lang": "en",
+  "headings": false,
+  "notes": false
+ },
+ {
+  "id": "orig",
+  "name": "원문 (히브리어·헬라어)",
+  "lang": "orig",
+  "headings": false,
+  "notes": false,
+  "credit": "STEPBible TAHOT·TAGNT CC BY 4.0"
  }
 ]
