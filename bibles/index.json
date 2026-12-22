@@ -133,6 +133,20 @@
   "notes": true
  },
  {
+  "id": "niv2011",
+  "name": "NIV 2011",
+  "lang": "en",
+  "headings": false,
+  "notes": true
+ },
+ {
+  "id": "niv1984",
+  "name": "NIV 1984",
+  "lang": "en",
+  "headings": true,
+  "notes": false
+ },
+ {
   "id": "kjv",
   "name": "KJV (King James)",
   "lang": "en",

@@ -1,3 +1,4 @@
-추가 파일: kjv.json(KJV, 퍼블릭 도메인), orig.json(원문: 구약 히브리어 TAHOT·신약 헬라어 TAGNT, STEPBible, CC BY 4.0 — 출처 표기 필요).
-index.json 은 기존 19개 역본 + kjv + orig 를 합친 전체 목록입니다. 기존 bibles/ 폴더에 이 3개 파일을 덮어쓰기/추가하세요.
+추가 파일: kjv.json(KJV, 퍼블릭 도메인), orig.json(원문: 구약 히브리어 TAHOT·신약 헬라어 TAGNT, STEPBible, CC BY 4.0 — 출처 표기 필요), niv2011.json, niv1984.json(NIV, 저작권 있음 — 공개 저장소 게시 전 허락 확인).
+index.json 은 기존 19개 역본 + niv2011 + niv1984 + kjv + orig 를 합친 전체 목록입니다. 기존 bibles/ 폴더에 이 파일들을 추가·덮어쓰기 하세요.
 원문 절 번호는 KJV 장절 체계에 맞춰져 있고, 신약 본문비평 차이로 없는 절(요7:53, 롬16:25-27 일부, 고후13:13-14 일부)은 빈 칸입니다.
+NIV1984 의 빈 절 16개(마17:21 등)는 이 역본에 없는 절입니다. NIV2011 에는 각주(n)가 있고 소제목은 없습니다.
