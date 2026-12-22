@@ -1446,6 +1446,15 @@ body.fwc2-2[data-fontc2="sans"] .verse-row .xb .vtext,
 body.fwc2-2[data-fontc2="serif"] .verse-row .xb .vtext,
 body.fwc2-2[data-fontc2="ridi"] .verse-row .xb .vtext{ -webkit-text-stroke:0.8px currentColor; }
 
+/* 본문 배경색 설정(더보기): 본문 읽기 화면에만 적용. 색 변수는 JS(applyReadBg)가 body에 직접 넣는다 */
+.rbg-row .rbg-sw{ display:flex; flex-wrap:wrap; gap:8px; padding:4px 2px 2px; }
+.rbg-row .rbg-b{
+  width:56px;height:40px;border-radius:10px;border:1px solid var(--line);
+  font-weight:800;font-size:16px;font-family:var(--ui-font);cursor:pointer;padding:0;
+  display:flex;align-items:center;justify-content:center;
+}
+.rbg-row .rbg-b.orig{ background:var(--bg-card); color:var(--text-mid); font-size:13px; }
+.rbg-row .rbg-b.on{ outline:3px solid var(--gold); outline-offset:1px; }
 /* 영어 칸은 자간 줄임·가로 압축을 쓰지 않는다 */
 body[data-fontc1] .verse-row .xa.xen, body[data-fontc2] .verse-row .xb.xen{ letter-spacing:normal; transform:none; width:100%; }
 
@@ -13839,6 +13848,7 @@ function render(){
   // 리렌더로 본문 DOM이 새로 만들어졌으면, 읽고 있던 절에 표시를 다시 입힌다
   if(typeof ttsReapplyHighlight === 'function') ttsReapplyHighlight();
   if(typeof trKick === 'function') setTimeout(trKick, 0);
+  try{ applyReadBg(); }catch(e){}
   if(state.view === 'books') requestAnimationFrame(() => { try{ fitBookBtns(); watchBookGrid(); }catch(e){} });
   if(medNoteOn && state.view === 'reading' && typeof syncMedNoteSurface === 'function') syncMedNoteSurface();
   // 커버(홈) 화면이면 설치 버튼 상태 갱신 (설치 이벤트가 이미 잡혀 있으면 표시)
@@ -15271,6 +15281,52 @@ function _trRowHtml(tr, fwkey, label, curFont, curFw){
 }
 function fontTrLineHtml(){ return ''; }
 function fwLineHtml(){ return ''; }
+// ===== 본문 배경색 (늘뷰어와 같은 10색) =====
+const READ_BGS = [
+  {id:'',  name:'원본'},
+  {id:'w', name:'흰색',        c:'#ffffff'}, {id:'g1', name:'연회색',   c:'#e6e6e8'}, {id:'g2', name:'회색',       c:'#c8c8ce'},
+  {id:'iv',name:'아이보리',    c:'#f2e8cf'}, {id:'gr', name:'연두',     c:'#dce8d4'}, {id:'wg', name:'따뜻한 회색', c:'#d9d3c9'},
+  {id:'dg',name:'짙은 녹색',   c:'#1f3a2b', dark:1}, {id:'dk', name:'짙은 회색', c:'#2a2a2e', dark:1}, {id:'bk', name:'검정', c:'#000000', dark:1}
+];
+let readBg = localStorage.getItem('readBg') || '';
+if(!READ_BGS.some(b => b.id === readBg)) readBg = '';
+const _RBG_VARS = ['--bg','--bg-card','--bg-hover','--nav-bg','--header-bg-from','--header-bg-to','--header-text','--text','--text-mid','--text-soft','--text-dim','--verse-ink','--line','--line-soft','--hdr-color','--paren-color','--gold','--vnum'];
+function applyReadBg(){
+  const st = document.body.style;
+  const b = READ_BGS.find(x => x.id === readBg);
+  const on = !!(b && b.id && typeof state !== 'undefined' && state.view === 'reading');
+  document.body.classList.toggle('rbg-on', on);
+  if(!on){ _RBG_VARS.forEach(v => st.removeProperty(v)); return; }
+  const d = !!b.dark;
+  const mixW = (p) => 'color-mix(in srgb, '+b.c+' '+p+'%, '+(d?'#ffffff':'#000000')+')';
+  const set = (k, v) => st.setProperty(k, v);
+  set('--bg', b.c);
+  set('--bg-card', mixW(94)); set('--bg-hover', mixW(88));
+  set('--nav-bg', 'color-mix(in srgb, '+b.c+' 88%, transparent)');
+  set('--header-bg-from', b.c); set('--header-bg-to', b.c);
+  const ink = d ? '#ececea' : '#141414';
+  set('--header-text', ink); set('--text', ink); set('--verse-ink', d ? '#f2f2f0' : '#080808');
+  set('--text-mid', d ? '#d6d6d2' : '#2a2a2a');
+  set('--text-soft', d ? '#a9a9a4' : '#5a5a56');
+  set('--text-dim', d ? '#8a8a85' : '#85857f');
+  set('--hdr-color', d ? '#a9a9a4' : '#5a5a56'); set('--paren-color', d ? '#9a9a95' : '#6a6a64');
+  set('--line', d ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.14)'); set('--line-soft', d ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.08)');
+  set('--gold', d ? '#7fb89c' : '#3f5c4c'); set('--vnum', d ? '#7fb89c' : '#3f5c4c');
+}
+function setReadBg(id){
+  readBg = READ_BGS.some(b => b.id === id) ? id : '';
+  try{ localStorage.setItem('readBg', readBg); }catch(e){}
+  applyReadBg();
+}
+function readBgCardHtml(){
+  const sw = READ_BGS.map(b => b.id
+    ? '<button class="rbg-b'+(readBg===b.id?' on':'')+'" data-rbg="'+b.id+'" title="'+b.name+'" aria-label="배경 '+b.name+'" style="background:'+b.c+';color:'+(b.dark?'#fff':'#222')+'">T</button>'
+    : '<button class="rbg-b orig'+(readBg===''?' on':'')+'" data-rbg="" title="원본" aria-label="배경 원본">원본</button>').join('');
+  return '<div class="more-row font-tr-card rbg-row">'
+    + '<div class="font-tr-card-top"><span class="more-ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 15l5-5 4 4 3-3 6 6"/></svg></span>'
+    + '<span class="more-label">본문 배경색<span class="more-sub">성경 본문 화면의 바탕색 (글자색은 자동)</span></span></div>'
+    + '<div class="rbg-sw">'+sw+'</div></div>';
+}
 function transColorCardHtml(){
   const isDark = document.body.classList.contains('dark');
   const palette = isDark ? TRANS_COLOR_PALETTE.dark : TRANS_COLOR_PALETTE.light;
@@ -15553,6 +15609,7 @@ function openMoreSheet(){
     +   '</button>'
     +   fontTrCardHtml()
     +   transColorCardHtml()
+    +   readBgCardHtml()
     + '</div>'
     + '</div>';
   document.body.appendChild(ov);
@@ -15561,6 +15618,13 @@ function openMoreSheet(){
 
   ov.addEventListener('click', e => {
     if(e.target === ov){ closeSheet(); return; }
+    const rbgBtn = e.target.closest('[data-rbg]');
+    if(rbgBtn){
+      e.stopPropagation();
+      setReadBg(rbgBtn.dataset.rbg);
+      ov.querySelectorAll('.rbg-b').forEach(x => x.classList.toggle('on', x.dataset.rbg === readBg));
+      return;
+    }
     // 역본 색상 스와치
     const swatch = e.target.closest('.tc-swatch');
     if(swatch){
