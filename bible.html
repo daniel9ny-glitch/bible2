@@ -1387,7 +1387,10 @@ body.vm2[data-col2="T"] .verse-row .xb{
 body.med-note.vm2[data-col1="X"] .verse-row .xa{ grid-column:2 !important; grid-row:1 !important; }
 body.med-note.vm2[data-col2="X"] .verse-row .xb,
 body.med-note.vm2[data-col2="T"] .verse-row .xb{ grid-column:2 !important; grid-row:2 !important; padding-top:1px !important; margin-top:0 !important; }
-.trans-opt-sub{ font-size:11px; opacity:.55; margin-left:4px; }
+.trans-opt-sub{ font-size:11px; opacity:.55; margin-left:4px; flex:none; }
+.trans-opt .tl{ flex:1 1 auto; min-width:0; overflow:hidden; display:flex; align-items:baseline; }
+.trans-opt .tn{ flex:none; display:inline-block; white-space:nowrap; transform-origin:left center; }
+.sheet{ overflow-x:hidden; }
 .trans-sheet-x .trans-col{ max-height:60vh; overflow-y:auto; }
 
 /* ===== 열(단)별 폰트·굵기: 1열=.xa 2열=.xb (추가 역본·AI번역 칸). 개역/현대/새번역 칸은 같은 규칙을 data-font-k/m/s 로 받는다 ===== */
@@ -1850,8 +1853,8 @@ body.dark .vm-toggle{ color:#10130f; }
   font-family:var(--ui-font);font-weight:800;font-size:16px;
   color:var(--text);margin:2px 0 14px 2px;
 }
-.trans-cols{ display:flex; gap:12px; margin-bottom:6px; }
-.trans-col{ flex:1 1 0; min-width:0; display:flex; flex-direction:column; gap:6px; }
+.trans-cols{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-bottom:6px; }
+.trans-col{ min-width:0; display:flex; flex-direction:column; gap:6px; }
 .trans-col-head{
   font-family:var(--ui-font);font-weight:700;font-size:12.5px;
   color:var(--text-soft);margin:0 0 2px 2px;
@@ -1862,7 +1865,8 @@ body.dark .vm-toggle{ color:#10130f; }
   background:var(--bg-hover);border:1px solid var(--line);
   color:var(--text-mid);font-family:var(--ui-font);
   font-size:14.5px;font-weight:600;
-  padding:11px 12px;border-radius:11px;
+  height:44px;flex:none;padding:0 12px;border-radius:11px;box-sizing:border-box;
+  min-width:0;overflow:hidden;
   text-align:left;cursor:pointer;white-space:nowrap;
   transition:background 0.14s,color 0.14s,border-color 0.14s;
 }
@@ -6208,15 +6212,16 @@ function xLangTag(x){ return x.lang==='en' ? '<span class="trans-opt-sub">EN</sp
 function transSheetHtml(){
   const check = '<span class="trans-opt-check">'+checkIcon()+'</span>';
   const xs = xvList();
-  const btn1 = (k, label) => `<button class="trans-opt${k===col1Trans?' on':''}" data-action="pick-col1" data-tv="${k}"><span>${label}</span>${check}</button>`;
-  const btn2 = (k, label) => `<button class="trans-opt${k===col2Trans?' on':''}" data-action="pick-col2" data-tv="${k}"><span>${label}</span>${check}</button>`;
-  let col1Btns = TRANS_KEYS.map(k => btn1(k, TRANS_LABEL[k])).join('');
-  col1Btns += xs.map(x => btn1('X:'+x.id, escapeHtml(x.name)+xLangTag(x))).join('');
-  let col2Btns = btn2('none','없음') + TRANS_KEYS.filter(k => k !== col1Trans).map(k => btn2(k, TRANS_LABEL[k])).join('');
-  col2Btns += xs.filter(x => 'X:'+x.id !== col1Trans).map(x => btn2('X:'+x.id, escapeHtml(x.name)+xLangTag(x))).join('');
+  const lab = (name, sub) => '<span class="tl"><span class="tn">'+name+'</span>'+(sub||'')+'</span>';
+  const btn1 = (k, labelHtml) => `<button class="trans-opt${k===col1Trans?' on':''}" data-action="pick-col1" data-tv="${k}">${labelHtml}${check}</button>`;
+  const btn2 = (k, labelHtml) => `<button class="trans-opt${k===col2Trans?' on':''}" data-action="pick-col2" data-tv="${k}">${labelHtml}${check}</button>`;
+  let col1Btns = TRANS_KEYS.map(k => btn1(k, lab(escapeHtml(TRANS_LABEL[k])))).join('');
+  col1Btns += xs.map(x => btn1('X:'+x.id, lab(escapeHtml(x.name), xLangTag(x)))).join('');
+  let col2Btns = btn2('none', lab('없음')) + TRANS_KEYS.filter(k => k !== col1Trans).map(k => btn2(k, lab(escapeHtml(TRANS_LABEL[k])))).join('');
+  col2Btns += xs.filter(x => 'X:'+x.id !== col1Trans).map(x => btn2('X:'+x.id, lab(escapeHtml(x.name), xLangTag(x)))).join('');
   // AI 번역본: 외국어 역본마다 '한국어 번역본'이 하나씩 생긴다(고른 장부터 번역·저장되고, 단일 역본으로도 볼 수 있다)
   const ais = xs.filter(x => x.lang !== 'ko');
-  const aiLabel = x => 'AI번역 · '+escapeHtml(x.name)+(trCount(x.id)?'<span class="trans-opt-sub">'+trCount(x.id)+'장</span>':'');
+  const aiLabel = x => lab('AI번역 · '+escapeHtml(x.name), trCount(x.id)?'<span class="trans-opt-sub">'+trCount(x.id)+'장</span>':'');
   col1Btns += ais.map(x => btn1('A:'+x.id, aiLabel(x))).join('');
   col2Btns += ais.filter(x => 'A:'+x.id !== col1Trans).map(x => btn2('A:'+x.id, aiLabel(x))).join('');
   const note = xs.length ? '' : '<div class="trans-sub-note" style="font-size:12px;opacity:.6;padding:8px 4px">추가 역본: bibles/ 폴더를 올리면 여기에 나타납니다.</div>';
@@ -6228,6 +6233,45 @@ function transSheetHtml(){
     + '</div>' + note
   );
 }
+// 역본 이름이 칸보다 길면 자간 → 글자 폭 순서로 줄여서 한 줄에 넣는다(책 선택 화면과 같은 방식)
+function fitTransBtns(){
+  document.querySelectorAll('.trans-opt .tn').forEach(sp => {
+    const tl = sp.parentElement;
+    sp.style.letterSpacing = ''; sp.style.transform = ''; sp.style.marginRight = '';
+    const sub = tl.querySelector('.trans-opt-sub');
+    const avail = tl.clientWidth - (sub ? sub.offsetWidth + 4 : 0) - 2;
+    if(avail <= 0) return;
+    let w = sp.scrollWidth;
+    if(w <= avail) return;
+    const n = Math.max(1, (sp.textContent || '').length);
+    const fs = parseFloat(getComputedStyle(sp).fontSize) || 14;
+    const need = (w - avail) / n;
+    const ls = Math.min(need, fs * 0.07);
+    sp.style.letterSpacing = (-ls).toFixed(2) + 'px';
+    w = sp.scrollWidth;
+    if(w > avail){
+      const sc = Math.max(0.6, avail / w);
+      sp.style.transform = 'scaleX(' + sc.toFixed(3) + ')';
+      sp.style.marginRight = (-(w * (1 - sc))).toFixed(1) + 'px';   // 변형은 칸 크기를 안 줄이므로, 줄어든 만큼 뒤 태그를 당겨 붙인다
+    }
+  });
+}
+let _transFitRO = null, _transFitRaf = 0;
+function watchTransSheet(){
+  const g = document.querySelector('.trans-sheet-x');
+  if(!g) return;
+  if(typeof ResizeObserver === 'function'){
+    if(!_transFitRO) _transFitRO = new ResizeObserver(() => {
+      cancelAnimationFrame(_transFitRaf);
+      _transFitRaf = requestAnimationFrame(() => { try{ fitTransBtns(); }catch(e){} });
+    });
+    _transFitRO.disconnect();
+    _transFitRO.observe(g);
+  }
+  fitTransBtns();
+}
+window.addEventListener('resize', () => { try{ fitTransBtns(); }catch(e){} });
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => { try{ fitTransBtns(); }catch(e){} });
 function openTransSheet(){
   closeSheet();
   const ov = document.createElement('div');
@@ -6236,7 +6280,7 @@ function openTransSheet(){
   ov.innerHTML = '<div class="sheet" role="dialog"><div class="sheet-grip"></div>' + transSheetHtml() + '</div>';
   document.body.appendChild(ov);
   document.body.classList.add('sheet-open');
-  requestAnimationFrame(() => ov.classList.add('show'));
+  requestAnimationFrame(() => { ov.classList.add('show'); watchTransSheet(); });
   ov.addEventListener('click', e => {
     if(e.target === ov){ closeSheet(); return; }
     const btn = e.target.closest('[data-action="pick-col1"],[data-action="pick-col2"]');
@@ -6245,7 +6289,7 @@ function openTransSheet(){
     else setCol2Trans(btn.dataset.tv);
     // 시트 내용을 새로 그려서 선택 상태(swap 포함)를 바로 반영
     const sheetEl = ov.querySelector('.sheet');
-    if(sheetEl) sheetEl.innerHTML = '<div class="sheet-grip"></div>' + transSheetHtml();
+    if(sheetEl){ const st = sheetEl.scrollTop; sheetEl.innerHTML = '<div class="sheet-grip"></div>' + transSheetHtml(); sheetEl.scrollTop = st; watchTransSheet(); }
   });
 }
 
