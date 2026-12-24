@@ -5472,6 +5472,14 @@ body.ai-dk.page-mode.immersive .reading-screen::after{ bottom:var(--dk-b,0px); }
 body.ai-dk.page-mode.immersive .page-tapzone{ bottom:var(--dk-b,0px); }
 body.ai-dk.page-mode.immersive .page-tapzone.left{ left:var(--dk-l,0px); }
 body.ai-dk.page-mode.immersive .page-tapzone.right{ right:var(--dk-r,0px); }
+/* 도우미가 열려 있으면 시트·팝업 오버레이도 본문 영역 안에만 놓는다(도우미 밑으로 깔려 잘리는 것 방지) */
+body.ai-dk .sheet-overlay,
+body.ai-dk .jump-overlay,
+body.ai-dk #tts-voice-overlay,
+body.ai-dk #sync-overlay,
+body.ai-dk .ws-modal-overlay{
+  left:var(--dk-l,0px); right:var(--dk-r,0px); bottom:var(--dk-b,0px);
+}
 
 /* ---- 플로팅 버튼 ---- */
 #ai-fab{
@@ -5620,6 +5628,9 @@ body.theme-eink .aivs{ background:#eee; color:#000; border:1px solid #000; }
 .aid-chips::-webkit-scrollbar{ display:none; }
 .aid-chips .aid-chip{ white-space:nowrap; flex:none; font-size:12.5px; padding:5px 11px; }
 .aid-chips:empty{ display:none; }
+.aid-chips{ cursor:grab; }
+.aid-chips.dragging{ cursor:grabbing; user-select:none; -webkit-user-select:none; }
+.aid-chips.dragging .aid-chip{ pointer-events:none; }
 .aid-q{ display:flex; gap:8px; align-items:flex-end; }
 #aid-in{ flex:1; min-width:0; resize:none; max-height:120px; min-height:40px; padding:9px 12px; border:1px solid var(--line); border-radius:20px; background:var(--bg-card,var(--bg)); color:var(--text); font:inherit; font-size:15px; line-height:1.4; outline:none; box-sizing:border-box; }
 #aid-in:focus{ border-color:var(--gold); }
@@ -16655,6 +16666,30 @@ function buildDock(){
   ['touchstart', 'touchend', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu', 'keydown', 'keyup'].forEach(t => d.addEventListener(t, e => e.stopPropagation()));
 
   $('#aid-x', d).addEventListener('click', () => toggle(false));
+  // 칩 줄: 마우스 휠과 끌기로 좌우 넘기기 (터치는 기본 스와이프 그대로)
+  (function(){
+    const box = $('#aid-chips', d); if(!box) return;
+    box.addEventListener('wheel', e => {
+      if(box.scrollWidth <= box.clientWidth) return;
+      const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      box.scrollLeft += dx; e.preventDefault();
+    }, { passive:false });
+    let down = false, moved = false, sx = 0, sl = 0, pid = null;
+    box.addEventListener('pointerdown', e => {
+      if(e.pointerType !== 'mouse' || e.button !== 0) return;
+      down = true; moved = false; sx = e.clientX; sl = box.scrollLeft; pid = e.pointerId;
+    });
+    box.addEventListener('pointermove', e => {
+      if(!down || e.pointerId !== pid) return;
+      const dx = e.clientX - sx;
+      if(!moved && Math.abs(dx) > 5){ moved = true; box.classList.add('dragging'); try{ box.setPointerCapture(pid); }catch(x){} }
+      if(moved) box.scrollLeft = sl - dx;
+    });
+    const end = () => { if(!down) return; down = false; box.classList.remove('dragging'); if(moved){ box._noClick = true; setTimeout(() => { box._noClick = false; }, 0); } };
+    box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+    box.addEventListener('click', e => { if(box._noClick){ e.stopPropagation(); e.preventDefault(); } }, true);
+  })();
+
   $('#aid-more', d).addEventListener('click', e => { e.stopPropagation(); const m = $('#aid-menu', d); m.hidden = !m.hidden; });
   d.addEventListener('click', e => { if(!e.target.closest('#aid-menu') && !e.target.closest('#aid-more')) $('#aid-menu', d).hidden = true; });
   $('#aid-menu', d).addEventListener('click', e => {
