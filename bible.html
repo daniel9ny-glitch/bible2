@@ -5435,6 +5435,14 @@ body.ai-dk.page-mode.immersive .reading-screen::after{ bottom:var(--dk-b,0px); }
 body.ai-dk.page-mode.immersive .page-tapzone{ bottom:var(--dk-b,0px); }
 body.ai-dk.page-mode.immersive .page-tapzone.left{ left:var(--dk-l,0px); }
 body.ai-dk.page-mode.immersive .page-tapzone.right{ right:var(--dk-r,0px); }
+/* 도우미가 아래에 붙어 있으면 시트·팝업 높이도 '도우미를 뺀 화면 높이'(--dvh) 기준으로 줄인다 */
+body.ai-dk .sheet{ max-height:calc(var(--dvh,1vh) * 88); }
+body.ai-dk .sheet-note{ max-height:calc(var(--dvh,1vh) * 86); }
+body.ai-dk .jump-panel{ max-height:calc(var(--dvh,1vh) * 86); }
+body.ai-dk .tts-voice-sheet{ max-height:calc(var(--dvh,1vh) * 70); }
+body.ai-dk .sync-sheet{ max-height:calc(var(--dvh,1vh) * 88); }
+body.ai-dk .ws-modal{ max-height:calc(var(--dvh,1vh) * 88); }
+body.ai-dk .trans-sheet-x .trans-col{ max-height:calc(var(--dvh,1vh) * 50); }
 /* 도우미가 열려 있으면 시트·팝업 오버레이도 본문 영역 안에만 놓는다(도우미 밑으로 깔려 잘리는 것 방지) */
 body.ai-dk .sheet-overlay,
 body.ai-dk .jump-overlay,
@@ -16544,7 +16552,7 @@ function layout(){
   if(!AI.open){
     d.hidden = true;
     b.classList.remove('ai-dk', 'ai-dk-left', 'ai-dk-right', 'ai-dk-bottom');
-    ['--dk-l', '--dk-r', '--dk-b', '--dvw'].forEach(p => root.style.removeProperty(p));
+    ['--dk-l', '--dk-r', '--dk-b', '--dvw', '--dvh'].forEach(p => root.style.removeProperty(p));
     NV.l = NV.r = NV.b = 0;
     mqApply(null);
   } else {
@@ -16558,6 +16566,7 @@ function layout(){
     NV.l = l; NV.r = r; NV.b = bt;
     const effW = Math.max(1, innerWidth - l - r);
     root.style.setProperty('--dvw', (effW / 100) + 'px');
+    root.style.setProperty('--dvh', (Math.max(1, innerHeight - bt) / 100) + 'px');   // 아래 도우미를 뺀 화면 높이의 1%
     mqApply(effW);
     const posBox = $('.aid-pos', d); if(posBox) posBox.hidden = innerWidth < 640;
     $$('.aid-pos .aid-ib', d).forEach(x => x.classList.toggle('on', x.dataset.pos === side));
