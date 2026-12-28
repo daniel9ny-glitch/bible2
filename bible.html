@@ -11097,11 +11097,36 @@ function fitBookBtns(){
     if(btn.dataset.ab) sp.textContent = btn.dataset.ab;
     else sp.style.transform = 'scaleX(' + Math.max(0.5, sc).toFixed(3) + ')';
   });
+  try{ fitMenuCards(); }catch(e){}
+}
+// 메뉴 카드(주기도·교독문, 북마크…) 제목이 칸보다 길면 자간 → 글자 폭 순서로 줄여 한 줄에 넣는다
+function fitMenuCards(){
+  document.querySelectorAll('.menu-card .mc-tx').forEach(sp => {
+    const card = sp.parentElement;
+    sp.style.letterSpacing = ''; sp.style.transform = '';
+    const cs = getComputedStyle(card);
+    const avail = card.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0) - 2;
+    if(avail <= 0) return;
+    let w = sp.scrollWidth;
+    const base = 0.97;                       // 평소 글자 폭(CSS 기본값)
+    if(w * base <= avail) return;
+    const n = Math.max(1, (sp.textContent || '').length);
+    const fs = parseFloat(cs.fontSize) || 16;
+    const lsBase = parseFloat(cs.letterSpacing) || 0;   // 카드 기본 자간(-1px)
+    // 1) 자간: 기본에서 글자 크기의 최대 -7%까지 더 줄임
+    const need = (w * base - avail) / n;
+    const extra = Math.min(need, fs * 0.07);
+    sp.style.letterSpacing = (lsBase - extra).toFixed(2) + 'px';
+    w = sp.scrollWidth;
+    if(w * base <= avail) return;
+    // 2) 그래도 넘치면 글자 폭 압축
+    sp.style.transform = 'scaleX(' + Math.max(0.5, avail / w).toFixed(3) + ')';
+  });
 }
 // 화면 폭이 바뀌는 모든 경우(회전·분할화면·AI 창 열고 닫기·글자 크기)에 칸 크기를 감시해 자동으로 다시 맞춘다
 let _bookFitRO = null, _bookFitRaf = 0;
 function watchBookGrid(){
-  const grids = document.querySelectorAll('.book-grid');
+  const grids = document.querySelectorAll('.book-grid, .menu-cards');
   if(!grids.length) return;
   if(typeof ResizeObserver === 'function'){
     if(!_bookFitRO) _bookFitRO = new ResizeObserver(() => {
