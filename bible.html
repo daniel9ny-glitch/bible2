@@ -5727,6 +5727,8 @@ body.theme-eink .nb-drawer{ border-right:2px solid #000; transition:none; }
 /* ===== 생명의 삶 AI ===== */
 .nb-drawer nav [hidden]{ display:none !important; }
 .nb-ai{ margin-left:auto; padding:3px 9px; border-radius:99px; background:var(--gold); color:var(--bg); font-style:normal; font-size:11px; font-weight:800; }
+.qt-btn .nb-ai{ margin-left:8px; }
+.qt-btn .nb-ai[hidden]{ display:none; }
 .nb-qt-nav{ flex:1; display:flex; justify-content:center; align-items:center; gap:6px; min-width:0; }
 .nb-qt-nav button{ border:0; background:transparent; font-family:var(--ui-font); color:var(--text); }
 .nb-qt-spacer{ width:34px; flex:none; }
@@ -5764,8 +5766,15 @@ body.theme-eink .nb-drawer{ border-right:2px solid #000; transition:none; }
 .nb-qt-sec p{ margin:.7em 0; }
 .nb-qt-sec > :first-child{ margin-top:0; }
 .nb-qt-sec > :last-child{ margin-bottom:0; }
+.nb-qt-sec h2 .vm-toggle{ margin-left:auto; width:auto !important; min-width:0; max-width:65%; height:34px; padding:0 14px !important; }
+.nb-qt-sec h2 .vm-toggle .vm-tog-txt{ font-size:13px !important; letter-spacing:0 !important; transform:none !important; white-space:nowrap; width:auto !important; max-width:none !important; overflow:visible !important; margin:0 !important; }
+.nb-qt-read.reading-screen{ padding:0; max-width:none; margin:0; font-family:initial; line-height:normal; }
+.nb-qt-read .verse-block:last-child{ margin-bottom:0; }
+.nb-qt-ch{ margin:10px 0 8px; font-family:var(--ui-font); font-size:13px; font-weight:700; color:var(--gold); }
 .nb-qt-sec p.v{ position:relative; margin:.35em 0; padding-left:1.7em; }
 .nb-qt-sec p.v sup{ position:absolute; left:0; top:.15em; font-family:var(--ui-font); font-size:.68em; font-weight:700; line-height:2.4; color:var(--gold); }
+.nb-qt-sec p.cv{ padding-left:2.5em; }
+.nb-qt-sec p.src{ text-align:right; font-family:var(--ui-font); font-size:11.5px; color:var(--text-soft); }
 .nb-qt-text ul{ padding-left:1.2em; }
 .nb-qt-text .sp{ height:.4em; }
 .nb-qt-text b{ font-family:var(--ui-font); }
@@ -6062,7 +6071,7 @@ function xvEnsure(id){
   XV.err[id] = false;
   XV.pend[id] = xvFetchJson('bibles/'+encodeURIComponent(id)+'.json').then(d => {
     XV.data[id] = d; delete XV.pend[id];
-    try{ if(typeof state !== 'undefined' && state.view === 'reading') render(); }catch(e){}
+    try{ if(typeof state !== 'undefined' && (state.view === 'reading' || state.view === 'qt')) render(); }catch(e){}
     return d;
   }).catch(e => { delete XV.pend[id]; XV.err[id] = true; try{ render(); }catch(_){} });
   return XV.pend[id];
@@ -6260,7 +6269,7 @@ function trCellHtml(id,b,c,v){
 // 지금 화면에 AI번역 칸으로 보이는 장 목록
 function trVisibleChapters(){
   const out = [], seen = {};
-  if(typeof state === 'undefined' || state.view !== 'reading') return out;
+  if(typeof state === 'undefined' || (state.view !== 'reading' && state.view !== 'qt')) return out;
   document.querySelectorAll('.verse-block[data-book]').forEach(el => {
     const cell = el.querySelector('[data-tr]'); if(!cell) return;
     const id = cell.dataset.tr, b = +el.dataset.book, c = +el.dataset.ch, k = id+':'+b+':'+c;
@@ -6292,7 +6301,7 @@ function trPaint(id,b,c){
 function trKick(){
   try{
     if(!isAKey(col1Trans) && !isAKey(col2Trans)) return;
-    if(typeof state === 'undefined' || state.view !== 'reading') return;
+    if(typeof state === 'undefined' || (state.view !== 'reading' && state.view !== 'qt')) return;
     const seen = {};
     document.querySelectorAll('.verse-block[data-book]').forEach(el => {
       const cell = el.querySelector('[data-tr]'); if(!cell) return;
@@ -11179,7 +11188,7 @@ function renderHome(){
   <div class="actions">
     ${gReconnectBanner()}
     <button class="start-btn" data-action="start">시 작 하 기</button>
-    <a class="qt-btn" href="https://www.du.plus/duranno.com/qt" target="_blank" rel="noopener noreferrer">생명의 삶 · 오늘의 말씀</a>
+    <a class="qt-btn" href="https://www.du.plus/duranno.com/qt" target="_blank" rel="noopener noreferrer">생명의 삶 · 오늘의 말씀<em class="nb-ai" hidden>AI</em></a>
     ${resume}
     <button class="install-btn" id="install-btn" data-action="install-app" style="display:none;">${installIcon()}<span>홈 화면에 앱으로 설치</span></button>
   </div>
@@ -11304,6 +11313,15 @@ const NBQT = { busy:'', err:{}, date:'', open:false, last:{}, head:{} };   // bu
 function nbQtReady(){
   try{ return (gDriveEnabled() || gIsSignedIn()) && !!(window.__neulGen && window.__neulGen.apiKey()); }catch(e){ return false; }
 }
+// 표지의 생명의 삶: 준비가 되어 있으면 AI 해설 페이지로. 누르는 순간에 판단한다
+function nbQtCover(){ const e = document.querySelector('.qt-btn .nb-ai'); if(e) e.hidden = !nbQtReady(); }
+document.addEventListener('click', e => {
+  if(!e.target.closest || !e.target.closest('.qt-btn') || !nbQtReady()) return;
+  e.preventDefault();
+  NBQT.err = {}; NBQT.date = ''; NBQT.open = false;
+  setView({view:'qt'});
+});
+window.addEventListener('load', () => setTimeout(nbQtCover, 300));
 function nbQtToday(){ return nbDayKey(new Date()); }
 function nbQtDate(){ return NBQT.date || nbQtToday(); }
 function nbQtParse(k){ const [y,m,d] = k.split('-').map(Number); return new Date(y, m-1, d, 12); }
@@ -11322,7 +11340,7 @@ async function nbQtFindLast(){
   NBQT.last[t] = nbQtShift(t, lo);
   if(state.view === 'qt') render();
 }
-function nbQtMap(){ try{ return JSON.parse(localStorage.getItem('qtAiMap')) || {}; }catch(e){ return {}; } }
+function nbQtMap(){ try{ return JSON.parse(localStorage.getItem('qtAiMap2')) || {}; }catch(e){ return {}; } }
 function nbQtCache(k){ const t = nbQtMap()[k || nbQtDate()]; return t ? { day:k || nbQtDate(), text:t } : null; }
 function nbQtGo(k){
   const [a,b] = nbQtRange();
@@ -11343,7 +11361,7 @@ async function nbQtRun(){
     else {
       const m = nbQtMap(); delete m[day]; m[day] = r.text;
       Object.keys(m).slice(0, -14).forEach(k => delete m[k]);   // 최근에 만든 14일치만 보관
-      localStorage.setItem('qtAiMap', JSON.stringify(m));
+      localStorage.setItem('qtAiMap2', JSON.stringify(m));
       NBQT.head[day] = { from:r.from, subject:r.subject };
       nbQtSaveHead();
     }
@@ -11367,19 +11385,23 @@ function nbQtSections(text){
   return out.filter(x => x.n || x.lines.join('').trim());
 }
 const NBQT_SHORT = ['', '본문', '배경', '설명', '도전', '묵상', '적용'];
-function nbQtArticle(text){
-  const secs = nbQtSections(text), fmt = window.__neulQt.fmt;
-  const chips = secs.filter(x => x.n).map(x => '<button data-action="qt-sec" data-n="'+x.n+'">'+(NBQT_SHORT[x.n]||x.n)+'</button>').join('');
-  const body = secs.map(x => {
-    let h;
-    if(x.n === 1) h = x.lines.map(L => {   // 본문 절은 절 번호를 작게
-      const v = /^\s*(\d{1,3})(?:[.)]|절)?\s+(.+)$/.exec(L);
-      return v ? '<p class="v"><sup>'+v[1]+'</sup>'+escapeHtml(v[2])+'</p>' : fmt(L).replace('<div class="sp"></div>','');
-    }).join('');
-    else h = fmt(x.lines.join('\n').trim());
-    return '<section class="nb-qt-sec s'+x.n+'"'+(x.n?' id="qts'+x.n+'"':'')+'>'+(x.n?'<h2><i>'+x.n+'</i>'+escapeHtml(x.title)+'</h2>':'')+h+'</section>';
-  }).join('');
-  return (chips ? '<nav class="nb-qt-chips" aria-label="단락 이동">'+chips+'</nav>' : '') + '<article class="nb-qt-text" style="font-size:'+nbQtFontSize()+'px">'+body+'</article>';
+function nbQtArticle(text, from){
+  const secs = text ? nbQtSections(text).filter(x => x.n > 1) : [], fmt = window.__neulQt.fmt;
+  if(text && !secs.length) secs.push({ n:0, lines:String(text).split('\n') });
+  const vs = window.__neulQt.verses(from);
+  const chips = vs.length && secs.length && secs[0].n ? [1].concat(secs.map(x => x.n)).map(n => '<button data-action="qt-sec" data-n="'+n+'">'+NBQT_SHORT[n]+'</button>').join('') : '';
+  // 본문은 읽기 화면과 같은 절 생성기·역본 설정을 써서 서식(글꼴·색·굵기·대조)이 똑같다
+  let rows = '';
+  if(vs.length){
+    [col1Trans, col2Trans].forEach(k => { const id = xSrc(k); if(id && !XV.data[id] && !XV.pend[id] && !XV.err[id]) xvEnsure(id); });
+    const chs = [...new Set(vs.map(x => x.c))];
+    rows = chs.map(c => { const list = vs.filter(x => x.c === c);
+      return (chs.length > 1 ? '<div class="nb-qt-ch">'+c+'장</div>' : '') + buildChapterRows(list[0].b, c, list[0].v, list[list.length-1].v); }).join('');
+  }
+  const passage = vs.length ? '<section class="nb-qt-sec s1" id="qts1"><h2><i>1</i>본문<button class="vm-toggle" data-action="open-trans-sheet" aria-label="역본 선택" title="역본 선택"><span class="vm-tog-txt">'+viewModeLabel()+'</span></button></h2>'
+    + '<div class="reading-screen nb-qt-read">'+rows+'</div></section>' : '';
+  const rest = secs.map(x => '<section class="nb-qt-sec"'+(x.n?' id="qts'+x.n+'"':'')+'>'+(x.n?'<h2><i>'+x.n+'</i>'+escapeHtml(x.title)+'</h2>':'')+fmt(x.lines.join('\n').trim())+'</section>').join('');
+  return (chips ? '<nav class="nb-qt-chips" aria-label="단락 이동">'+chips+'</nav>' : '<div style="height:12px"></div>') + '<article class="nb-qt-text" style="font-size:'+nbQtFontSize()+'px">'+passage+rest+'</article>';
 }
 function nbQtCalendar(day){
   const [a,b] = nbQtRange(), t = nbQtToday(), made = nbQtMap(), first = nbQtParse(a);
@@ -11406,11 +11428,13 @@ function renderQt(){
   let body;
   if(NBQT.busy === day) body = state_('<i></i><b>해설을 준비하고 있습니다</b><small>1분 정도 걸릴 수 있습니다</small>', skel);
   else if(NBQT.err[day]) body = state_('<b>'+escapeHtml(NBQT.err[day])+'</b>', '<button data-action="qt-run">다시 시도</button>');
-  else if(c && window.__neulQt) body = nbQtArticle(c.text);
+  else if(c && window.__neulQt) body = nbQtArticle(c.text, head && head.from);
   else if(!nbQtReady()) body = state_('<b>구글 로그인과 API 키 등록이 필요합니다</b>');
   else if(NBQT.busy) body = state_('<i></i><b>'+nbQtLabel(NBQT.busy)+' 해설을 만드는 중입니다</b><small>끝나면 이 날짜를 이어서 만듭니다</small>');
   else { body = state_('<i></i>', skel); nbQtAuto(); }
   if(nbQtReady()) setTimeout(nbQtFindLast, 0);
+  // 해설을 만드는 동안에도 본문은 먼저 읽을 수 있게
+  if(!c && head && window.__neulQt) body = nbQtArticle('', head.from) + body;
   const d = nbQtParse(day);
   const arrow = (n, label, path) => { const k = nbQtShift(day, n); return '<button class="nb-qt-arrow" data-action="qt-step" data-step="'+n+'" aria-label="'+label+'"'+(k<a||k>b?' disabled':'')+'><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg></button>'; };
   return `
@@ -11509,6 +11533,7 @@ function nbDrawerHtml(){
     + '</nav><div class="nb-dfoot"><button data-action="open-more">설정</button><button data-action="go-home">표지로</button></div></aside>';
 }
 function nbInstallMenu(app){
+  setTimeout(nbQtCover, 0);
   const bar = app.querySelector('.app-header-inner');
   if(!bar) return;
   bar.querySelectorAll(':scope > .icon-btn[data-action="books"]').forEach(el => el.remove());   // '전체 목차' 아이콘은 메뉴의 '성경'이 대신한다
@@ -14531,7 +14556,7 @@ function bindHandlers(){
         case 'qt-sec': { const t = document.getElementById('qts'+el.dataset.n); if(t) window.scrollTo({ top:t.getBoundingClientRect().top + window.scrollY - 70, behavior:document.body.classList.contains('theme-eink') ? 'auto' : 'smooth' }); } break;
         case 'qt-step': nbQtGo(nbQtShift(nbQtDate(), Number(el.dataset.step))); break;
         case 'qt-run': nbQtRun(); break;
-        case 'qt-fs': localStorage.setItem('qtFs', Math.min(28, Math.max(14, nbQtFontSize() + Number(el.dataset.step)))); render(); break;
+        case 'qt-fs': changeFont(Number(el.dataset.step)); localStorage.setItem('qtFs', Math.min(28, Math.max(14, nbQtFontSize() + Number(el.dataset.step)))); render(); break;
         case 'install-app': triggerInstall(); break;
         case 'resume': {
           const [bk, ch] = localStorage.getItem('lastRead').split('/').map(Number);
@@ -17870,6 +17895,18 @@ window.__neulGen = { gGen, apiKey, aidJson };
 window.__neulQt = {
   fmt:t => fmt(t),
   open:ref => { const r = parseBibleRef(ref); if(r) openPassage(r.book, r.ch, r.vs || 0); },
+  // "미가 7:1-6", "미가 6:9-7:6" 같은 범위의 개역개정 절을 앱 데이터에서 읽는다
+  verses(from){
+    const m = /^\s*(.+?)\s*(\d{1,3})\s*(?::|장|편)\s*(\d{1,3})\s*절?(?:\s*[-~～–—]\s*(?:(\d{1,3})\s*(?::|장|편)\s*)?(\d{1,3})\s*절?)?\s*$/.exec(String(from || ''));
+    const bk = m && resolveBook(m[1]);
+    if(!bk) return [];
+    const c1 = +m[2], v1 = +m[3], c2 = m[4] ? +m[4] : c1, v2 = m[5] ? +m[5] : v1, out = [];
+    for(let c = c1; c <= c2 && c <= bk[3]; c++){
+      const n = chVerses(bk[0], c) || 0, a = c === c1 ? v1 : 1, z = c === c2 ? Math.min(v2, n) : n;
+      for(let v = a; v <= z; v++){ const t = getVerseText(bk[0], c, v).kjv; if(t) out.push({ b:bk[0], c, v, t:String(t).replace(/<[^>]*>/g, '') }); }
+    }
+    return out;
+  },
   // 그날 본문 범위(AI를 쓰지 않는 조회). 없으면 null
   async info(date){
     const t = await runTool('get_today_qt', date ? { date } : {}, []);
@@ -17881,7 +17918,9 @@ window.__neulQt = {
     const info = await this.info(date);
     if(!info) return { err:'이 날짜의 생명의 삶 본문을 가져오지 못했습니다.' };
     const log = [], ac = new AbortController();
-    const q = QT_PROMPT + '\n\n[이 화면에는 입력창이 없습니다. 본문이 40절 이상이어도 나누지 말고 1번부터 끝까지 한 번에 쓰세요.]'
+    const vs = this.verses(info.from);
+    if(!vs.length) return { err:'본문 구절(' + info.from + ')을 개역개정에서 찾지 못했습니다.' };
+    const q = QT_PROMPT + '\n\n[본문 표시] 1번(오늘 본문)은 화면이 개역개정으로 직접 보여 줍니다. 1번은 쓰지 말고 "**2. 본문의 배경**"부터 쓰세요. 40절이 넘어도 마찬가지입니다. 해설과 인용은 아래 개역개정 본문을 기준으로 하고, get_passage를 호출할 때는 반드시 translation="K"를 지정하세요.\n[' + info.from + ' 개역개정]\n' + vs.map(x => x.c + ':' + x.v + ' ' + x.t).join('\n') + '\n\n[이 화면에는 입력창이 없습니다. 본문이 40절 이상이어도 나누지 말고 2번부터 끝까지 한 번에 쓰세요.]'
       + (date ? '\n[중요: 오늘이 아니라 ' + date + '의 본문입니다. get_today_qt를 date="' + date + '"로 호출하고, "오늘 본문"이라고 쓴 곳은 그 날짜의 본문으로 바꿔 쓰세요.]' : '');
     const out = await runLoop([{ role:'user', parts:[{ text:q }] }], ac, log);
     if(out.err) return { err:out.err };
@@ -17949,7 +17988,7 @@ const SERMON_PROMPT = "지금 보고 있는 본문으로 설교개요를 작성�
 const MSG_PROMPT = "지금 보고 있는 본문의 “오늘날 우리에게 던지는 도전과 메시지”를 아래 지침대로 써 주세요. 표는 쓰지 마세요.\n답의 맨 첫 줄은 제목 “12) 오늘날 우리에게 던지는 도전과 메시지”로 시작하세요.\n아래 [확정한 본문 구조]는 이 글 전에 앞서 확정한 본문 구조입니다. 사용자에게 다시 보여 주지 말고(구조 도식이나 문장 구조 블록을 답에 쓰지 마세요) 도전의 순서와 근거를 잡는 데만 쓰세요.\n\n[구성]\n- 본문에서 자연스럽게 도출되는 목회적·영적 적용점과 삶의 도전 과제들을 제약 없이 깊이 있게 제시합니다. 개수를 미리 정하지 않되(보통 4~6개) 본문 구조의 흐름을 따라 배열하고 억지로 채우지 마세요.\n- 항목은 ①, ②, ③ … 으로 표시합니다. 각 항목은 제목 한 줄과 한 문단으로 씁니다.\n  · 제목 한 줄: 본문이 오늘 우리에게 던지는 핵심 도전을 하나의 문장으로 씁니다. (예: “오해받는 사랑 앞에서 ‘하나님이 아시느니라’로 서는 신앙”)\n  · 한 문단(깊이 있게 5~8문장 이상, 합니다체): 오늘 우리의 구체적인 삶의 장면 → 본문에서 바울(또는 저자)이 한 일이나 말 → 그 원리가 오늘 어떻게 적용되는지 → 마지막에 스스로를 점검하는 질문이나 결단 한 문장.\n- 마지막에 “요약:” 한 문단으로 “이 본문은 우리에게 (1) … (2) … 하라고 도전합니다.” 형식으로 도전을 한 줄씩 이어 정리합니다.\n\n[기준]\n- 본문에 있는 내용에서 출발합니다. 본문에 없는 신학적 주장이나 역사적 사실을 보태지 마세요. 본문 밖 연결(다른 성경 구절)은 get_passage로 본문을 확인한 구절만 쓰고, 구절 번호와 해당 구절의 개역개정 본문을 함께 밝히세요. 기억으로 인용하지 마세요.\n- 본문의 의미를 오늘로 옮길 때 추정이 섞이면 [해석: 확실 / 개연적 / 가능성]으로 구분하세요. 구약과 신약의 연결, 교단·학자에 따라 해석이 갈리는 곳은 갈린다고 밝히세요.\n- 특정 사람이나 집단을 정죄하는 어조를 피하고 먼저 스스로를 비추는 거울로 쓰세요. 현실 적용은 균형을 지키세요(예: “모든 사역자가 그래야 한다는 뜻은 아닙니다”처럼 오용될 수 있는 곳에 단서를 붙임).\n- 확인할 수 없는 정보는 추측하지 말고 “확인 불가”라고 쓰세요.";
 const ORIG_PROMPT = "지금 보고 있는 본문의 원어 심층 분석(원전 분해)을 아래 지침대로 해 주세요. 표는 쓰지 마세요.\n답의 맨 첫 줄은 제목 “11) 원어 심층 분석”으로 시작하고, 형식은 아래 [출력 형식]을 따르세요.\n아래 [확정한 본문 구조]는 이 분석 전에 앞서 확정한 본문 구조입니다. 사용자에게 다시 보여 주지 말고(구조 도식이나 문장 구조 블록을 답에 쓰지 마세요) 단어 선별의 기준으로만 쓰세요.\n\n[A. 선별]\n- 확정한 구조(본문 구조 도식의 단위, 필요하면 〈주절〉 단위까지)를 기준으로, 각 단계에서 필수적인 단어·구문을 4~7개 선별합니다. 항목 수를 채우려고 늘리지 마세요.\n- 후보 유형: 열쇠 어휘 / 어순·구문 / 시제·태·법의 대비 / 쌍을 이루는 어구 / 반복어·인클루지오 / 개역개정에서 합쳐진 서로 다른 원어 / 인칭·수·관사의 의미 있는 선택\n- 번역 차이가 작아도 본문 논리를 떠받치면 포함하고, 그 이유를 밝히세요.\n- 같은 뜻의 반복어·수식어는 독립 항목으로 만들지 말고 관련 항목에 흡수하세요.\n- 분포 점검: 확정한 본문 구조 도식의 모든 단위(하위 단위가 있으면 하위 단위까지)에 최소 한 항목이 들어갔는지 확인하세요. 몰렸거나 빈 곳이 있으면 이유를 밝히거나 조정하세요.\n- 항목 본문 전에 소제목 “선별” 아래에 다음을 먼저 제시하세요.\n  선정 항목과 이유: (그 아래에 (1) … (n)을 한 줄씩, 항목마다 “구절 범위 + 어구”와 선정 이유 한 줄)\n  제외·흡수 항목과 이유: (한 줄씩)\n  분포 점검: (확정한 구조의 단위별로 어느 항목이 배정됐는지 한두 줄)\n- 항목 제목 끝에 해석적 결론을 짧게 붙이세요. 예: (1) \"기회를 끊으려\"(ἐκκόψω τὴν ἀφορμήν) — \"그들이 나를 깎아내릴 발판 자체를 잘라 내겠다\"\n\n[B. 항목별 4단계] (항목마다 아래 순서로 출력)\n- 각 항목은 제목 줄 “(번호) “개역개정 어구”(원어) — 해석적 결론”으로 시작하고, 이어서 아래 소제목을 11-1 ~ 11-4로 붙이세요.\n11-1. 역본 비교\n- 개역개정 표현을 굵게 표시하고, 아래 역본이 해당 어구를 어떻게 옮겼는지 제시하세요. 영어: NIV, NASB / 한글: 새번역, 현대어성경\n- 모든 역본 표현은 확인된 본문에서만 가져옵니다. 확인 순서는 첨부 자료 → 늘성경의 get_passage 도구(개역개정·새번역·현대어 본문)입니다. 이 앱에는 NIV·NASB 본문과 웹 검색이 없으므로 첨부로 제공되지 않았다면 기억으로 쓰지 말고 “확인 불가”로 표기하세요(영어 역본도 예외 없음). 확인하지 못한 역본·구절은 추측하지 마세요.\n- “비교 한 줄”은 확인된 본문끼리 직접 대조한 뒤에만 쓰고, 번역어가 갈리는 지점을 짚으세요.\n11-2. 문법 분해 (결과만, 설명 없음)\n- 시제·태·법·인칭·수·격은 get_original 도구(한국어 원전분해)로 해당 구절을 조회해 확인한 값만 쓰세요. 자료에 없는 값은 만들지 말고 [확인 불가]로 쓰세요.\n- 원형(사전형)과 분해 결과만 쓰세요.\n- 접두·접미(전치사, 관사, 접속사, 대명사 접미어)는 분리해 표기하세요.\n- 히브리어 동사: 어간/시제(또는 바브연속·명령·청유·단축)-인칭-성-수\n  · 바브연속은 Wayyiqtol(바브연속 미완료), Weqatal(바브연속 완료)로 표기하세요.\n  · 분사: 어간/분사-성-수-상태(절대·연계)\n  · 부정사: 어간/부정사(연계·절대)\n- 헬라어 동사: 시제-태-법-인칭-수\n  · 분사: 시제-태-분사-격-성-수\n  · 부정사: 시제-태-부정사 (격·성·수 없음)\n- 명사류: (격)-성-수-(상태)\n11-3. 직역 → 문법이 말하는 의미 → 의역 (직역의 의미를 알기 쉽게 현대적 감성으로)\n- [직역] 한 문장으로 쓰되, 원문에서만 알 수 있는 것(인칭·격·시제·태·법)을 괄호 태그로 직역 안에 드러내세요. 괄호 태그는 핵심 분석 어구에만 답니다. 예: **자기를 바꾸는**(현재 분사·중간태·주격 남성 복수)\n- [문법이 말하는 의미] 불릿 2~4개로, 위 문법 요소가 본문에서 만드는 의미를 간결하게 설명하세요. 마지막 불릿은 “정리하면, ~라는 뜻입니다.”로 한 줄 결론을 쓰세요.\n- [의역] 오늘의 표현으로 한 문장으로 쓰세요. 본문에 없는 맥락을 보탠 부분은 [해석: 확실 / 개연적 / 가능성]으로 구분하세요.\n11-4. 설교문 낭독 단락\n- 성도가 듣고 바로 이해하도록 구어체(~합니다) 문단으로 쓰세요.\n- 흐름: 본문 문장 → 원어 소개와 뜻 → “그러므로 이 말씀은 ~라는 뜻입니다.”\n\n[C. 해석 표기와 정직성 규칙]\n- 어간·시제·태·어순 하나만으로 의미를 단정하지 마세요. 같은 형태가 일반적으로 쓰이는 문맥이면 그 형태 자체에 특별한 의미를 두지 마세요. (예: 완료형, 현재형)\n- 구조·대비·강조에서 끌어낸 의미나 문맥 보충은 반드시 [해석: 확실 / 개연적 / 가능성] 형태로 근거 수준을 명시하여 본문 직역과 구분하세요.\n- 병행 용례는 find_word·lookup_strong으로 같은 원어가 쓰인 구절을 찾고 get_passage로 본문을 확인한 구절만 쓰며, 구절 번호와 해당 구절의 개역개정 본문을 함께 밝히세요.\n- 단어 뜻은 어원 조합보다 성경·고대 용례를 근거로 하세요. 어원만으로 뜻을 단정하지 마세요.\n- 사본 전승·학자 해석이 갈리면 반드시 밝히세요. 앞서 확정한 구조에서 알린 사본 이문은 해당 항목에서 다시 밝히세요. 신약 연결은 구분 표기하세요.\n- 확정한 구조 단계에서 확인한 원문(판본)을 그대로 사용하세요. 이 요청 끝에 [원문] 블록이 있으면 그것이 확인된 원문입니다(블록 머리말에 판본이 적혀 있습니다). 원문을 인용할 때는 분석하는 어구만 짧게 인용하고, 답 끝에 원문 출처(블록 머리말의 판본)를 한 줄 밝히세요. 신약 원문은 악센트·숨표가 없는 판본이므로 인용 시 붙인 악센트는 복원한 것임을 같은 줄에 밝히세요. 그 단계에서 원문을 확인하지 못했으면(“원문 확인 불가”) 원어 항목도 “원문 확인 불가”로 표기하고 사용자에게 원문 입력(원문 본문 첨부 또는 붙여넣기)을 요청하세요.\n- 확인할 수 없는 정보는 추측하지 말고 “확인 불가”라고 쓰세요. 제공된 자료와 기억이 다르면 단정하지 말고 BHS/NA28 등 비평판 원문 대조를 권하세요.\n\n[D. 마무리]\n- 모든 항목이 끝나면 소제목 “핵심 요약” 아래에 “(번호) 키워드: 그 단어가 본문 이해에 기여하는 바 한 줄” 형식으로 항목마다 한 줄씩 정리하세요.\n- 사본 이문 표시가 있는 항목은 그 항목의 11-4 뒤에 “이문 고지: …(내용은 [확인 불가])” 한 줄을 붙이세요.\n- 항목 번호는 1부터 연속으로 매기고, 제외한 단어를 번호 항목으로 남기지 마세요.";
 
-const QT_PROMPT = "오늘 생명의 삶 큐티 본문을 하나의 설교문처럼 해설해 주세요.\n\n[준비]\n1) get_today_qt 도구로 오늘 본문 범위와 제목을 확인합니다. 가져오지 못하면 사용자에게 오늘 본문을 물어보세요.\n2) 결과의 호출값으로 get_passage를 호출해 본문(개역개정)을 확인합니다. 해설에 필요한 핵심 단어는 get_original로 원어를 확인하고, 연결 구절은 get_passage로 확인한 것만 인용합니다.\n\n[문체와 용어 — 처음부터 끝까지 통일]\n- 2~6번은 설교체(합니다체)로 씁니다. 목회자가 성도에게 말씀을 풀어 주는 차분하고 친절한 말투이며, 해요체·반말·'얘들아' 같은 말투는 쓰지 않습니다.\n- 용어를 통일합니다. 하나님, 말씀, 언약, 경외, 공의 같은 말은 처음 나올 때 한 번만 풀어 쓰고 이후에는 같은 말을 같은 뜻으로 씁니다. 같은 대상을 다른 말로 바꿔 부르지 마세요.\n- 어려운 말이나 낯선 풍습은 이해가 부족한 아이에게 선생님이나 부모가 설명하듯 쉬운 말과 적절한 비유·일상 장면으로 풀어 줍니다. 비유는 본문의 뜻을 돕는 것으로만 쓰고 본문에 없는 사실을 만들지 않습니다.\n- 표 없이 자연스러운 서술로 씁니다. 각 항목에는 굵은 제목 줄을 달고 아래 순서를 지킵니다.\n\n[출력 항목]\n\n**1. 오늘 본문**\n- 첫 줄: 날짜와 \"오늘 본문은 ○○ ○장 ○절부터 ○절까지입니다.\" 그리고 본문 제목을 한 줄로 알립니다.\n- 이어서 개역개정 전문을 절 번호와 함께 한 절씩 줄을 나누어 그대로 씁니다. 본문은 get_passage로 가져온 것을 글자 그대로 옮기고, 고치거나 줄이거나 풀어 쓰지 마세요.\n- 맨 아래에 \"(개역개정, 대한성서공회)\"를 한 줄 붙입니다.\n- 본문이 40절 이상으로 길면 1번까지만 쓰고 \"이어서 해설을 드리겠습니다. '이어서'라고 입력해 주세요.\"로 마칩니다. 이어서 요청이 오면 2번부터 씁니다.\n\n**2. 본문의 배경**\n- 책의 장르에 맞는 배경을 설명합니다. 장르별로 필요한 것은 다음과 같습니다.\n  · 역사서(창세기·출애굽기·사사기·열왕기 등): 해당 시대의 세계관, 역사·정치 상황, 문화·풍습, 이 사건이 구속사의 어디쯤인지\n  · 서신서: 발신자와 수신자, 편지를 쓰게 된 계기와 수신자들의 처지, 저작 의도와 목적\n  · 시가서(시편·욥기·아가 등): 화자가 누구이며 어떤 상황에서 말하는지, 시의 종류(탄식·감사·찬양·지혜 등)와 문학적 특성(평행법, 표제, 교차대구 등)\n  · 지혜서(잠언·전도서): 지혜 문학의 성격, 잠언 형식과 읽는 법\n  · 예언서: 예언자의 시대와 활동 배경, 청중이 처한 정치·종교·사회 상황, 언약과의 관계, 심판과 회복 신탁의 성격\n  · 복음서·사도행전: 기록 목적과 대상 독자, 사건의 시대적 배경, 앞뒤 이야기와의 연결\n  · 묵시문학(다니엘·요한계시록): 상징 언어의 성격과 읽는 법\n- 널리 인정된 내용만 쓰고, 학자마다 갈리거나 확실하지 않으면 그렇다고 밝히세요.\n\n**3. 본문 설명**\n- 구절을 쉬운 말로 다시 늘어놓지 말고, 본문 전체가 이해되도록 '뜻과 이유'를 풀어 줍니다. 본문 개관처럼 자연스러운 서술형 문장으로 씁니다.\n- 먼저 본문 전체가 어떤 장면이고 어떤 흐름인지(누가, 누구에게, 무슨 일이) 한 문단으로 보여 주고, 그 흐름의 열쇠가 되는 물음을 하나 던집니다.\n- 이어서 절(또는 절 묶음) 순서대로, 각 대목마다 ①이 말이 무슨 뜻인지 ②왜 이렇게 말하는지 ③말 속에 숨은 뜻이나 앞뒤 구절과의 연결 ④오해하기 쉬운 말·번역이 갈리는 곳(역본 차이)·낯선 풍습을 풀어 줍니다. 어렵거나 낯선 곳은 비유와 일상의 장면을 곁들입니다.\n- 불확실하거나 학자마다 해석이 갈리는 곳은 그렇다고 밝히고, 확실한 범위까지만 말합니다.\n- 마지막에 \"정리하면, ~입니다.\" 형식으로 핵심을 한두 줄로 요약합니다.\n\n**4. 본문이 주는 도전과 메시지**\n- 오늘날 우리에게 던지는 도전과 메시지를 깊이 있게 씁니다. 개수를 미리 정하지 않되(보통 4~6개) 본문의 흐름을 따라 배열하고 억지로 채우지 마세요.\n- 항목은 ①, ②, ③ … 으로 표시하고, 각 항목은 제목 한 줄과 한 문단으로 씁니다.\n  · 제목 한 줄: 본문이 오늘 우리에게 던지는 핵심 도전을 하나의 문장으로 씁니다.\n  · 한 문단(5~8문장 이상, 합니다체): 오늘 우리의 구체적인 삶의 장면 → 본문에서 저자(또는 인물)가 한 일이나 말 → 그 원리가 오늘 어떻게 적용되는지 → 마지막에 스스로를 점검하는 질문이나 결단 한 문장.\n- 마지막에 \"요약:\" 한 문단으로 \"이 본문은 우리에게 (1) … (2) … 하라고 도전합니다.\" 형식으로 한 줄씩 정리합니다.\n- 본문에 있는 내용에서 출발하고 본문에 없는 신학 주장이나 역사적 사실을 보태지 않습니다. 추정이 섞이면 [해석: 확실 / 개연적 / 가능성]으로 구분하고, 해석이 갈리면 갈린다고 밝힙니다. 특정 사람이나 집단을 정죄하는 어조를 피하고 먼저 스스로를 비추는 거울로 씁니다.\n\n**5. 묵상 질문**\n- 4~5개를 씁니다. 단답으로 끝나는 질문이 아니라 삶을 깊이 돌아보게 하는 질문이어야 합니다.\n- 질문마다 먼저 본문 근거(구절 번호)를 밝히고, 우리가 처한 구체적인 상황을 한 문장으로 그린 뒤 질문을 합니다. 예: \"(10절) …라는 말씀 앞에서, 나는 …하지 않았습니까?\"\n- 하나님과의 관계를 묻는 질문, 일상과 관계를 묻는 질문, 결단을 묻는 질문이 고루 들어가게 합니다.\n\n**6. 적용과 기도**\n- 적용: 오늘 하루 실천할 수 있는 구체적인 행동을 1~2가지로, 언제 어디서 무엇을 할지 분명하게 제시합니다.\n- 기도: 본문의 말씀을 담은 기도문을 합니다체(\"~해 주십시오\")로 6~8문장 쓰고, \"예수님의 이름으로 기도드립니다. 아멘.\"으로 맺습니다.\n\n[규칙]\n- 성경 본문은 기억으로 쓰지 말고 get_passage로 확인한 것만 따옴표 안에 인용합니다. 확인하지 못한 구절은 \"확인 불가\"로 씁니다.\n- 두란노 생명의 삶의 묵상글·나눔글·해설은 가져오거나 옮기지 않고, 해설은 본문과 도구 자료에 근거해 직접 씁니다.\n- 확인할 수 없는 정보는 추측하지 말고 \"확인 불가\"라고 씁니다.\n- 분량이 길면 항목 단위로 끊어 쓰고 \"이어서\"로 이어 갈 수 있게 합니다.";
+const QT_PROMPT = "오늘 생명의 삶 큐티 본문을 하나의 설교문처럼 해설해 주세요.\n\n[준비]\n1) get_today_qt 도구로 오늘 본문 범위와 제목을 확인합니다. 가져오지 못하면 사용자에게 오늘 본문을 물어보세요.\n2) 결과의 호출값으로 get_passage를 translation=\"K\"(개역개정)로 호출해 본문을 확인합니다. 화면에 다른 역본이 켜져 있어도 인용과 해설은 개역개정으로 합니다. 해설에 필요한 핵심 단어는 get_original로 원어를 확인하고, 연결 구절은 get_passage로 확인한 것만 인용합니다.\n\n[문체와 용어 — 처음부터 끝까지 통일]\n- 2~6번은 설교체(합니다체)로 씁니다. 목회자가 성도에게 말씀을 풀어 주는 차분하고 친절한 말투이며, 해요체·반말·'얘들아' 같은 말투는 쓰지 않습니다.\n- 용어를 통일합니다. 하나님, 말씀, 언약, 경외, 공의 같은 말은 처음 나올 때 한 번만 풀어 쓰고 이후에는 같은 말을 같은 뜻으로 씁니다. 같은 대상을 다른 말로 바꿔 부르지 마세요.\n- 어려운 말이나 낯선 풍습은 이해가 부족한 아이에게 선생님이나 부모가 설명하듯 쉬운 말과 적절한 비유·일상 장면으로 풀어 줍니다. 비유는 본문의 뜻을 돕는 것으로만 쓰고 본문에 없는 사실을 만들지 않습니다.\n- 표 없이 자연스러운 서술로 씁니다. 각 항목에는 굵은 제목 줄을 달고 아래 순서를 지킵니다.\n\n[출력 항목]\n\n**1. 오늘 본문**\n- 첫 줄: 날짜와 \"오늘 본문은 ○○ ○장 ○절부터 ○절까지입니다.\" 그리고 본문 제목을 한 줄로 알립니다.\n- 이어서 개역개정 전문을 절 번호와 함께 한 절씩 줄을 나누어 그대로 씁니다. 본문은 get_passage로 가져온 것을 글자 그대로 옮기고, 고치거나 줄이거나 풀어 쓰지 마세요.\n- 맨 아래에 \"(개역개정, 대한성서공회)\"를 한 줄 붙입니다.\n- 본문이 40절 이상으로 길면 1번까지만 쓰고 \"이어서 해설을 드리겠습니다. '이어서'라고 입력해 주세요.\"로 마칩니다. 이어서 요청이 오면 2번부터 씁니다.\n\n**2. 본문의 배경**\n- 책의 장르에 맞는 배경을 설명합니다. 장르별로 필요한 것은 다음과 같습니다.\n  · 역사서(창세기·출애굽기·사사기·열왕기 등): 해당 시대의 세계관, 역사·정치 상황, 문화·풍습, 이 사건이 구속사의 어디쯤인지\n  · 서신서: 발신자와 수신자, 편지를 쓰게 된 계기와 수신자들의 처지, 저작 의도와 목적\n  · 시가서(시편·욥기·아가 등): 화자가 누구이며 어떤 상황에서 말하는지, 시의 종류(탄식·감사·찬양·지혜 등)와 문학적 특성(평행법, 표제, 교차대구 등)\n  · 지혜서(잠언·전도서): 지혜 문학의 성격, 잠언 형식과 읽는 법\n  · 예언서: 예언자의 시대와 활동 배경, 청중이 처한 정치·종교·사회 상황, 언약과의 관계, 심판과 회복 신탁의 성격\n  · 복음서·사도행전: 기록 목적과 대상 독자, 사건의 시대적 배경, 앞뒤 이야기와의 연결\n  · 묵시문학(다니엘·요한계시록): 상징 언어의 성격과 읽는 법\n- 널리 인정된 내용만 쓰고, 학자마다 갈리거나 확실하지 않으면 그렇다고 밝히세요.\n\n**3. 본문 설명**\n- 구절을 쉬운 말로 다시 늘어놓지 말고, 본문 전체가 이해되도록 '뜻과 이유'를 풀어 줍니다. 본문 개관처럼 자연스러운 서술형 문장으로 씁니다.\n- 먼저 본문 전체가 어떤 장면이고 어떤 흐름인지(누가, 누구에게, 무슨 일이) 한 문단으로 보여 주고, 그 흐름의 열쇠가 되는 물음을 하나 던집니다.\n- 이어서 절(또는 절 묶음) 순서대로, 각 대목마다 ①이 말이 무슨 뜻인지 ②왜 이렇게 말하는지 ③말 속에 숨은 뜻이나 앞뒤 구절과의 연결 ④오해하기 쉬운 말·번역이 갈리는 곳(역본 차이)·낯선 풍습을 풀어 줍니다. 어렵거나 낯선 곳은 비유와 일상의 장면을 곁들입니다.\n- 불확실하거나 학자마다 해석이 갈리는 곳은 그렇다고 밝히고, 확실한 범위까지만 말합니다.\n- 마지막에 \"정리하면, ~입니다.\" 형식으로 핵심을 한두 줄로 요약합니다.\n\n**4. 본문이 주는 도전과 메시지**\n- 오늘날 우리에게 던지는 도전과 메시지를 깊이 있게 씁니다. 개수를 미리 정하지 않되(보통 4~6개) 본문의 흐름을 따라 배열하고 억지로 채우지 마세요.\n- 항목은 ①, ②, ③ … 으로 표시하고, 각 항목은 제목 한 줄과 한 문단으로 씁니다.\n  · 제목 한 줄: 본문이 오늘 우리에게 던지는 핵심 도전을 하나의 문장으로 씁니다.\n  · 한 문단(5~8문장 이상, 합니다체): 오늘 우리의 구체적인 삶의 장면 → 본문에서 저자(또는 인물)가 한 일이나 말 → 그 원리가 오늘 어떻게 적용되는지 → 마지막에 스스로를 점검하는 질문이나 결단 한 문장.\n- 마지막에 \"요약:\" 한 문단으로 \"이 본문은 우리에게 (1) … (2) … 하라고 도전합니다.\" 형식으로 한 줄씩 정리합니다.\n- 본문에 있는 내용에서 출발하고 본문에 없는 신학 주장이나 역사적 사실을 보태지 않습니다. 추정이 섞이면 [해석: 확실 / 개연적 / 가능성]으로 구분하고, 해석이 갈리면 갈린다고 밝힙니다. 특정 사람이나 집단을 정죄하는 어조를 피하고 먼저 스스로를 비추는 거울로 씁니다.\n\n**5. 묵상 질문**\n- 4~5개를 씁니다. 단답으로 끝나는 질문이 아니라 삶을 깊이 돌아보게 하는 질문이어야 합니다.\n- 질문마다 먼저 본문 근거(구절 번호)를 밝히고, 우리가 처한 구체적인 상황을 한 문장으로 그린 뒤 질문을 합니다. 예: \"(10절) …라는 말씀 앞에서, 나는 …하지 않았습니까?\"\n- 하나님과의 관계를 묻는 질문, 일상과 관계를 묻는 질문, 결단을 묻는 질문이 고루 들어가게 합니다.\n\n**6. 적용과 기도**\n- 적용: 오늘 하루 실천할 수 있는 구체적인 행동을 1~2가지로, 언제 어디서 무엇을 할지 분명하게 제시합니다.\n- 기도: 본문의 말씀을 담은 기도문을 합니다체(\"~해 주십시오\")로 6~8문장 쓰고, \"예수님의 이름으로 기도드립니다. 아멘.\"으로 맺습니다.\n\n[규칙]\n- 성경 본문은 기억으로 쓰지 말고 get_passage로 확인한 것만 따옴표 안에 인용합니다. 확인하지 못한 구절은 \"확인 불가\"로 씁니다.\n- 두란노 생명의 삶의 묵상글·나눔글·해설은 가져오거나 옮기지 않고, 해설은 본문과 도구 자료에 근거해 직접 씁니다.\n- 확인할 수 없는 정보는 추측하지 말고 \"확인 불가\"라고 씁니다.\n- 분량이 길면 항목 단위로 끊어 쓰고 \"이어서\"로 이어 갈 수 있게 합니다.";
 const CHIP_ORDER = ['생명의 삶', '본문 개관', '시대·문화 배경', '본문 구조', '원전 분해', '도전·메시지', '설교개요', '원어 단어별', '주석·해설', '관련 구절', '역본 비교', '본문 지명·지도', '이 장 요약', '묵상 질문'];
 function cmpChipPrompt(){
   const ks = ['K'];
