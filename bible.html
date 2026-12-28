@@ -16880,6 +16880,8 @@ const BOOK_DESC = '성경책 이름(예: 창세기, 요한복음, 시편, 요, �
 const TOOLS = [{ functionDeclarations:[
   { name:'get_passage', description:'성경 본문을 가져옵니다. 성경 구절을 인용하거나 설명하기 전에 반드시 이 도구로 본문을 확인하세요(기억으로 인용 금지). 한 번에 최대 5장.',
     parameters:{ type:'OBJECT', properties:{ book:{ type:'STRING', description:BOOK_DESC }, chapter:{ type:'INTEGER', description:'시작 장' }, chapter_to:{ type:'INTEGER', description:'끝 장(생략하면 시작 장만)' }, verse_from:{ type:'INTEGER', description:'시작 절(생략하면 장 처음부터)' }, verse_to:{ type:'INTEGER', description:'끝 절(생략하면 장 끝까지)' }, translation:{ type:'STRING', enum:['K', 'S', 'M', 'ALL'], description:'K 개역개정, S 새번역, M 현대어, ALL 세 역본 비교. 생략하면 사용자가 화면에 설정한 역본' } }, required:['book', 'chapter'] } },
+  { name:'compare_versions', description:'여러 역본(개역개정·새번역·현대어 + 앱에 올라 있는 추가 역본)의 같은 본문을 절별로 나란히 가져와 비교합니다. 역본 비교 요청에는 반드시 이 도구를 쓰세요. versions 생략 시 기본 6종(개역개정·새번역·쉬운성경·현대어·NIV 2011·NASB 2020). 역본은 K(개역개정), S(새번역), M(현대어) 또는 id·이름: gyhg 개역한글, barun 바른성경, gdbo 공동번역, easy 쉬운성경, easyw 쉬운말, hdi 현대인, urimal 우리말, catholic 가톨릭, kjvko 킹흠정역, esv, niv2011, niv1984, kjv, nas2020, ceb, msg, orig(원문). 한 번에 최대 6개 역본·5장.',
+    parameters:{ type:'OBJECT', properties:{ book:{ type:'STRING', description:BOOK_DESC }, chapter:{ type:'INTEGER', description:'시작 장' }, chapter_to:{ type:'INTEGER', description:'끝 장(생략하면 시작 장만)' }, verse_from:{ type:'INTEGER', description:'시작 절' }, verse_to:{ type:'INTEGER', description:'끝 절' }, versions:{ type:'ARRAY', items:{ type:'STRING' }, description:'비교할 역본 목록(예: ["K","barun","S","gdbo","easy"])' } }, required:['book', 'chapter'] } },
   { name:'search_bible', description:'성경 전체에서 낱말·구절이 들어간 절을 찾습니다(글자가 그대로 일치하는 것만, 띄어쓰기로 구분한 낱말은 모두 포함된 절). 최대 30개.',
     parameters:{ type:'OBJECT', properties:{ query:{ type:'STRING', description:'찾을 낱말(여러 개는 띄어쓰기)' }, translation:{ type:'STRING', enum:['K', 'S', 'M', 'ALL'], description:'검색할 역본(생략하면 ALL)' }, limit:{ type:'INTEGER', description:'최대 개수(기본 15, 최대 30)' } }, required:['query'] } },
   { name:'open_passage', description:'앱 화면을 지정한 성경 본문으로 이동합니다(사용자가 "열어줘/이동해줘/보여줘"라고 할 때).',
@@ -17275,6 +17277,45 @@ async function runTool(name, a, log){
   a = a || {};
   if(AIX[name]) return AIX[name](a, log);
   const needBk = () => { const b = resolveBook(a.book); if(!b) throw new Error('책 이름을 알아보지 못했습니다: ' + a.book); return b; };
+  if(name === 'compare_versions'){
+    const bk = needBk(); const c1 = clamp(+a.chapter || 1, 1, bk[3]); let c2 = clamp(+a.chapter_to || c1, c1, bk[3]); if(c2 - c1 > 4) c2 = c1 + 4;
+    const vf = +a.verse_from || 0, vt = +a.verse_to || 0;
+    const want = (Array.isArray(a.versions) && a.versions.length ? a.versions : ['K', 'S', 'easy', 'M', 'niv2011', 'nas2020']).slice(0, 6);
+    try{ await xvLoadIndex(); }catch(e){}
+    const vs = [];
+    for(const w0 of want){
+      const w = String(w0 || '').trim(), u = w.toUpperCase();
+      if(u === 'K' || w === '개역개정'){ vs.push({ k:'K', n:'개역개정' }); continue; }
+      if(u === 'S' || w === '새번역'){ vs.push({ k:'S', n:'새번역' }); continue; }
+      if(u === 'M' || w === '현대어'){ vs.push({ k:'M', n:'현대어' }); continue; }
+      const lw = w.toLowerCase().replace(/\s+/g, '');
+      const info = xvList().find(x => x.id.toLowerCase() === lw || String(x.name).toLowerCase().replace(/\s+/g, '') === lw);
+      if(info && !vs.some(x => x.k === 'X:' + info.id)) vs.push({ k:'X:' + info.id, n:info.name, id:info.id });
+    }
+    if(!vs.length) return '비교할 수 있는 역본을 찾지 못했습니다. 역본 id나 이름을 확인해 주세요.';
+    const miss = [];
+    await Promise.all(vs.filter(x => x.id).map(async x => { try{ await xvEnsure(x.id); }catch(e){} if(!XV.data[x.id]) miss.push(x.n); }));
+    const use = vs.filter(x => !x.id || XV.data[x.id]);
+    if(!use.length) return '역본 자료를 불러오지 못했습니다(' + miss.join(', ') + '). 네트워크를 확인해 주세요.';
+    log.push('역본 비교 ' + bk[1] + ' ' + c1 + (c2 > c1 ? '~' + c2 : '') + ' · ' + use.map(x => x.n).join('/'));
+    const out = []; let used = 0, cut = false;
+    for(let c = c1; c <= c2 && !cut; c++){
+      const nv = chVerses(bk[0], c); if(!nv) continue;
+      const a0 = vf && c === c1 ? vf : 1, z = vt && c === c2 ? Math.min(vt, nv) : nv;
+      out.push('## ' + bk[2] + ' ' + c + (bk[0] === 19 ? '편' : '장') + (a0 > 1 || z < nv ? ' (' + a0 + '~' + z + '절)' : ''));
+      for(let v = a0; v <= z; v++){
+        const t = getVerseText(bk[0], c, v);
+        const lines = use.map(x => {
+          let tx = x.id ? xvText(x.id, bk[0], c, v) : (t[VK[x.k]] || '');
+          tx = String(tx || '').trim();
+          return '  ' + x.n + ': ' + (tx || '(이 역본에는 이 절이 없음)');
+        });
+        const blk = v + '절\n' + lines.join('\n');
+        used += blk.length; if(used > 30000){ cut = true; break; } out.push(blk);
+      }
+    }
+    return '[비교 역본: ' + use.map(x => x.n).join(' · ') + ']' + (miss.length ? '\n(불러오지 못한 역본: ' + miss.join(', ') + ')' : '') + '\n' + out.join('\n') + (cut ? '\n(분량 제한으로 여기까지만 보냈습니다. 절 범위를 나누어 다시 요청하세요)' : '') + '\n(역본마다 절 나뉨이 조금 다를 수 있음)';
+  }
   if(name === 'get_passage'){
     const bk = needBk(); const c1 = clamp(+a.chapter || 1, 1, bk[3]); let c2 = clamp(+a.chapter_to || c1, c1, bk[3]); if(c2 - c1 > 4) c2 = c1 + 4;
     const trs = transList(a.translation);
@@ -17400,6 +17441,7 @@ const SYS =
   '사용자는 목회자일 수도, 일반 성도일 수도 있습니다. 어려운 신학 용어는 풀어서 설명하세요.\n' +
   '규칙:\n' +
   '- 성경 본문을 인용하거나 내용을 설명하기 전에 get_passage 또는 search_bible로 본문을 확인하세요. 기억으로 본문을 적지 마세요. 인용한 본문은 어느 역본인지 밝히세요.\n' +
+  '- 역본 비교 요청은 compare_versions로 여러 역본을 한 번에 가져와 비교하세요(역본을 지정하지 않으면 개역개정·새번역·쉬운성경·현대어·NIV 2011·NASB 2020). 표현이 갈리는 지점마다 번호를 붙여 "절: 주제 (A vs B)" 제목, 역본별 문구(따옴표), 의미 설명 순서로 쓰고, 마지막에 역본들의 성향(직역/의역 등)을 한두 문장으로 정리하세요. 도구 결과에 없는 역본 문구는 지어내지 마세요. 헬라어·히브리어 원문은 get_original로 확인한 경우에만 언급하세요.\n' +
   '- 구절은 "요 3:16", "시편 23편", "롬 8:28-30"처럼 적으세요(앱에서 눌러 이동할 수 있게 됩니다).\n' +
   '- 원어(히브리어·헬라어)·역사·지리·주석 내용은 널리 인정된 것만 말하고, 확실하지 않으면 "확실하지 않다"고 밝히세요. 지어내지 마세요.\n' +
   '- 원어 단어의 뜻·어근·문법을 말할 때는 get_original(한국어 원전분해)·lookup_strong으로 자료를 확인하고, 단어 연구는 find_word로 쓰임을 확인하세요. 자료에 없는 내용은 일반적으로 알려진 범위에서만 말하고 그렇다고 밝히세요. 영어 뜻은 자료의 것이라 한국어 번역은 직접 하세요.\n' +
@@ -17468,7 +17510,7 @@ function chipsFor(){
     ['원어 단어별', '지금 보고 있는 본문을 get_original 도구로 가져와서 단어마다 원문·한글 발음·문법·개역개정 번역을 보여 주고, 핵심 단어 2~3개는 뜻과 쓰임을 짧게 설명해 주세요.'],
     ['본문 지명·지도', '지금 보고 있는 본문에 나오는 지명을 chapter_places 도구로 찾아서 위치와 의미를 설명해 주세요. 지명이 없으면 없다고 말해 주세요.'],
     ['이 장 요약', '지금 보고 있는 본문을 요약해 주세요.'],
-    ['역본 비교', '지금 본문에서 역본마다 표현이 다른 부분을 비교해서 설명해 주세요.'], ['관련 구절', '지금 본문과 연결되는 다른 성경 구절을 찾아 주세요. 먼저 성경관주(get_commentary, source=gwanju)의 관련 구절을 가져오고, 부족하면 search_bible로 보충해 어떤 점에서 연결되는지 간단히 설명해 주세요.'], ['묵상 질문', '지금 본문으로 묵상 질문 3개를 만들어 주세요.']]);
+    ['역본 비교', '지금 본문을 개역개정·새번역·쉬운성경·현대어·NIV 2011·NASB 2020 여섯 역본으로 비교해 주세요. 먼저 compare_versions 도구로 본문을 가져온 뒤, 표현이 달라지는 주요 지점을 찾아 아래 형식으로 설명해 주세요.\n\n"○○ 본문에서 여섯 역본이 표현을 달리하는 주요 지점들을 비교하여 그 의미를 설명해 드립니다."로 시작합니다.\n\n각 지점은 번호를 붙여 이렇게 씁니다.\n1. 1절: 주제 (A 표현 vs B 표현)\n- 개역개정: "…"\n- 새번역: "…"\n- 쉬운성경: "…"\n- 현대어: "…"\n- NIV: "…"\n- NASB: "…"\n- 설명: 표현이 어떻게 다르고 그 차이가 어떤 의미인지 설명\n\n마지막에 전반적으로 각 역본의 성향(직역·의역 등)을 정리해 주세요. 표현이 같은 역본은 묶어서 적어도 됩니다. 본문이 길면 핵심 지점 5개 안팎만 고르세요. 원문(헬라어·히브리어)은 get_original로 확인한 경우에만 언급하세요.'], ['관련 구절', '지금 본문과 연결되는 다른 성경 구절을 찾아 주세요. 먼저 성경관주(get_commentary, source=gwanju)의 관련 구절을 가져오고, 부족하면 search_bible로 보충해 어떤 점에서 연결되는지 간단히 설명해 주세요.'], ['묵상 질문', '지금 본문으로 묵상 질문 3개를 만들어 주세요.']]);
   return [['오늘 맥체인 읽기', '오늘 맥체인 통독 본문이 뭐야?'], ['단어 연구: 아가페', '"사랑"으로 번역된 헬라어 아가페(G26)의 뜻과 신약에서 쓰인 곳, 개역개정에서의 번역을 알려 주세요.'], ['요 3:16 주석', '요한복음 3장 16절을 만나주석과 매튜 헨리 주석은 어떻게 설명하는지 알려 주세요.'], ['말씀 찾기', '"두려워 말라"가 들어간 구절을 찾아 주세요.'], ['이 앱으로 뭘 할 수 있어?', '이 AI 도우미로 늘성경에서 어떤 일들을 할 수 있는지 알려 주세요.']];
 }
 function updateChips(){
@@ -17589,7 +17631,7 @@ async function runLoop(contents, ac, log){
     const back = [];
     for(const x of calls){
       const nm = x.functionCall.name, a = x.functionCall.args || {};
-      AI.st = ({ get_passage:'본문을 읽는 중', search_bible:'말씀을 찾는 중', open_passage:'본문으로 이동하는 중', get_plan_day:'통독표를 보는 중' })[nm] || '앱에서 작업하는 중'; render();
+      AI.st = ({ compare_versions:'역본을 비교하는 중', get_passage:'본문을 읽는 중', search_bible:'말씀을 찾는 중', open_passage:'본문으로 이동하는 중', get_plan_day:'통독표를 보는 중' })[nm] || '앱에서 작업하는 중'; render();
       let out; try{ out = await runTool(nm, a, log); }catch(e){ out = '도구 오류: ' + (e && e.message ? e.message : e); }
       if(ac.signal.aborted) throw new DOMException('abort', 'AbortError');
       back.push({ functionResponse:{ name:nm, response:{ result:out } } });
