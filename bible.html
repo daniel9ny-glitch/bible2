@@ -1450,9 +1450,9 @@ body.fwc2-2[data-fontc2="serif"] .verse-row .xb .vtext,
 body.fwc2-2[data-fontc2="ridi"] .verse-row .xb .vtext{ -webkit-text-stroke:0.8px currentColor; }
 
 /* 본문 배경색 설정(더보기): 본문 읽기 화면에만 적용. 색 변수는 JS(applyReadBg)가 body에 직접 넣는다 */
-.rbg-row .rbg-sw{ display:flex; flex-wrap:wrap; gap:8px; padding:4px 2px 2px; }
+.rbg-row .rbg-sw{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; padding:5px 4px 4px; }
 .rbg-row .rbg-b{
-  width:56px;height:40px;border-radius:10px;border:1px solid var(--line);
+  width:100%;height:40px;border-radius:10px;border:1px solid var(--line);
   font-weight:800;font-size:16px;font-family:var(--ui-font);cursor:pointer;padding:0;
   display:flex;align-items:center;justify-content:center;
 }
