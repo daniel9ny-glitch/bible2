@@ -7783,6 +7783,10 @@ function applyFontSize(){
   document.body.classList.add('fs-'+idx);  // 1~10단 모두 명시적 클래스 적용
   // 단계 번호를 +/- 사이에 표시
   document.querySelectorAll('.font-step').forEach(function(el){ el.textContent = idx; });
+  // 책 선택 화면: 글자 크기가 바뀌면 칸에 맞추기를 처음부터 다시 한다(이전 크기 기준으로 줄어든 채 남지 않게)
+  if(document.querySelector('.book-btn') && typeof fitBookBtns === 'function'){
+    requestAnimationFrame(function(){ try{ fitBookBtns(); }catch(e){} });
+  }
 }
 function changeFont(delta){
   const group = fontGroup();
@@ -11110,6 +11114,7 @@ function watchBookGrid(){
 }
 window.addEventListener('resize', () => { try{ fitBookBtns(); }catch(e){} });
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => { try{ fitBookBtns(); }catch(e){} });
+if(document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { try{ if(document.querySelector('.book-btn')) fitBookBtns(); }catch(e){} });
 function bookNameHtml(b){ return escapeHtml(b[2]); }   // 풀네임을 모두 같은 색으로 표시
 function renderBooks(){
   const ot = bible.B.filter(b => b[0] <= 39);
