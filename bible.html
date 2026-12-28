@@ -5667,6 +5667,123 @@ body.theme-eink .aid-log .bub p.vh .vq{ color:#000; text-decoration:underline; t
 .aid-log .bub pre.cb:first-child{ margin-top:0; }
 
 /*AI-CSS-END*/
+
+/* ===== 책 선택 화면 리뉴얼 (흑백 테마는 색을 바꾸지 않음) ===== */
+body.nb .app-header, body.nb .app-header h1, body.nb .books-screen, body.nb .nb-drawer{ font-family:var(--ui-font); }
+body.nb .app-header{ border-color:transparent; box-shadow:none; }
+body.nb .books-screen{ padding:0 14px calc(32px + env(safe-area-inset-bottom,0px)); }
+.nb-status{ margin:6px 0 10px; padding:18px; border:1px solid var(--line); border-radius:20px; background:var(--bg-card); font-family:var(--ui-font); }
+.nb-status h2{ margin:0; font-size:18px; line-height:1.4; letter-spacing:-.03em; word-break:keep-all; }
+.nb-status p{ margin:4px 0 0; font-size:13px; color:var(--text-soft); }
+.nb-status ol{ display:flex; justify-content:space-between; margin:14px 0 0; padding:0; list-style:none; }
+.nb-status li{ display:flex; flex-direction:column; align-items:center; gap:4px; }
+.nb-status li i{ width:30px; height:30px; border-radius:50%; background:var(--bg-hover); font-style:normal; font-size:14px; font-weight:800; line-height:30px; text-align:center; }
+.nb-status li.on i{ background:var(--gold); color:var(--bg); }
+.nb-status li.today i{ outline:2px solid var(--gold); outline-offset:2px; }
+.nb-status li small{ font-size:11px; color:var(--text-soft); }
+.nb-plans{ margin-top:14px; border-top:1px solid var(--line); }
+.nb-plans button{ display:grid; grid-template-columns:1fr auto; gap:6px 8px; width:100%; padding:12px 0 0; border:0; background:transparent; font-family:var(--ui-font); color:var(--text); text-align:left; }
+.nb-plans span{ font-size:13.5px; font-weight:600; }
+.nb-plans small{ font-size:12px; color:var(--text-soft); }
+.nb-plans em{ grid-column:1/-1; height:7px; border-radius:9px; background:var(--bg-hover); overflow:hidden; }
+.nb-plans em b{ display:block; height:100%; border-radius:9px; background:var(--gold); }
+body.theme-eink .nb-status li i, body.theme-eink .nb-plans em{ border:1px solid #000; }
+.nb-drawer{ font-family:var(--ui-font); }
+.nb-ver{ display:flex; align-items:center; gap:12px; width:100%; padding:8px 8px 8px 18px; border:1px solid var(--line); border-radius:99px; background:var(--bg-card); font-family:var(--ui-font); color:var(--text); text-align:left; }
+.nb-ver small{ font-size:12px; color:var(--text-soft); }
+.nb-ver b{ flex:1; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:15px; }
+.nb-ver span{ flex:none; padding:8px 14px; border-radius:99px; background:var(--gold); color:var(--bg); font-size:13px; font-weight:700; }
+body.nb .section-title{ margin:24px 4px 10px; letter-spacing:.02em; }
+body.nb .section-title::after{ display:none; }
+body.nb .book-btn{ position:relative; overflow:visible; border-radius:16px; border:1px solid var(--line); box-shadow:none; }
+body.nb .book-btn.last{ border:1.5px solid var(--gold); color:var(--gold); }
+body.nb .book-btn.last::after{ content:'✓'; position:absolute; top:-6px; right:-5px; width:18px; height:18px; border-radius:50%; background:var(--gold); color:var(--bg); font-size:11px; line-height:18px; font-weight:800; }
+body.nb .rr-list{ gap:0; background:var(--bg-card); border:1px solid var(--line); border-radius:18px; overflow:hidden; }
+body.nb .rr-item{ border:0; border-radius:0; background:transparent; box-shadow:none; }
+body.nb .rr-item + .rr-item{ border-top:1px solid var(--line); }
+body.nb .rr-item::after{ content:'›'; font-size:22px; color:var(--text-soft); }
+body.nb .rr-no{ width:28px; height:28px; background:var(--gold); color:var(--bg); }
+body.nb .rr-plan{ color:var(--text-soft); font-weight:500; }
+.nb-foot{ display:flex; align-items:center; gap:14px; margin-top:28px; font-size:12px; color:var(--text-soft); }
+.nb-foot::before,.nb-foot::after{ content:''; flex:1; height:1px; background:var(--line); }
+.nb-scrim{ position:fixed; inset:0; z-index:9100; background:rgba(0,0,0,.55); opacity:0; visibility:hidden; transition:.25s; }
+.nb-drawer{ position:fixed; top:0; bottom:0; left:0; z-index:9101; width:min(78vw,300px); display:flex; flex-direction:column; overflow-y:auto; overscroll-behavior:contain; padding:calc(14px + env(safe-area-inset-top,0px)) 12px calc(14px + env(safe-area-inset-bottom,0px)); background:var(--bg-card); color:var(--text); border-radius:0 24px 24px 0; transform:translateX(-105%); visibility:hidden; transition:transform .25s ease, visibility .25s; }
+body.nb-open{ overflow:hidden; }
+body.nb-open .nb-scrim{ opacity:1; visibility:visible; }
+body.nb-open .nb-drawer{ transform:none; visibility:visible; }
+body.nb-open #ai-fab{ display:none; }
+.nb-drawer button{ border:0; background:transparent; font-family:var(--ui-font); color:inherit; }
+.nb-dhead{ display:flex; justify-content:space-between; align-items:center; padding:0 4px 10px 12px; font-size:18px; }
+.nb-dhead button{ padding:10px; color:var(--text-soft); }
+.nb-drawer nav a{ color:inherit; text-decoration:none; }
+.nb-drawer nav button.on{ background:var(--bg-hover); color:var(--gold); }
+.nb-drawer nav :is(button,a){ display:flex; align-items:center; gap:14px; width:100%; padding:12px; border-radius:14px; font-size:16px; font-weight:600; text-align:left; }
+.nb-drawer nav svg{ color:var(--gold); width:22px; height:22px; flex:none; }
+.nb-drawer nav :is(button,a):active{ background:var(--bg-hover); }
+.nb-dfoot{ margin-top:auto; display:flex; gap:8px; padding-top:14px; }
+.nb-dfoot button{ flex:1; padding:11px; border-radius:12px; background:var(--bg-hover); font-size:14px; }
+body.theme-eink .nb-drawer{ border-right:2px solid #000; transition:none; }
+
+/* ===== 생명의 삶 AI ===== */
+.nb-drawer nav [hidden]{ display:none !important; }
+.nb-ai{ margin-left:auto; padding:3px 9px; border-radius:99px; background:var(--gold); color:var(--bg); font-style:normal; font-size:11px; font-weight:800; }
+.nb-qt-nav{ flex:1; display:flex; justify-content:center; align-items:center; gap:6px; min-width:0; }
+.nb-qt-nav button{ border:0; background:transparent; font-family:var(--ui-font); color:var(--text); }
+.nb-qt-spacer{ width:34px; flex:none; }
+.nb-qt-arrow{ width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; padding:0; }
+.nb-qt-arrow:active{ background:var(--bg-hover); }
+.nb-qt-arrow:disabled{ opacity:.2; }
+.nb-qt-date{ min-width:128px; display:flex; flex-direction:column; align-items:center; line-height:1.25; padding:2px 8px; }
+.nb-qt-date b{ font-size:17px; letter-spacing:-.02em; }
+.nb-qt-date small{ font-size:11px; color:var(--text-soft); }
+.nb-qt-scrim{ position:fixed; inset:0; height:100vh; z-index:1; }
+.nb-qt-dates{ position:absolute; top:calc(100% + 6px); left:50%; transform:translateX(-50%); z-index:2; width:min(312px, calc(100vw - 24px)); padding:14px 12px 10px; background:var(--bg-card); border:1px solid var(--line); border-radius:22px; box-shadow:var(--shadow-lg); font-family:var(--ui-font); color:var(--text); }
+.nb-qt-month{ text-align:center; font-weight:700; font-size:15px; margin-bottom:8px; }
+.nb-qt-grid{ display:grid; grid-template-columns:repeat(7,1fr); justify-items:center; row-gap:2px; }
+.nb-qt-grid em{ font-style:normal; font-size:11px; color:var(--text-soft); padding:4px 0; }
+.nb-qt-grid button{ position:relative; width:38px; height:38px; border:1px solid transparent; border-radius:50%; background:transparent; font-family:var(--ui-font); font-size:14px; color:var(--text); padding:0; }
+.nb-qt-grid button:disabled{ opacity:.25; }
+.nb-qt-grid button.today{ border-color:var(--gold); }
+.nb-qt-grid button.on{ background:var(--gold); border-color:var(--gold); color:var(--bg-card); font-weight:700; }
+.nb-qt-grid button.made::after{ content:''; position:absolute; left:50%; bottom:4px; width:4px; height:4px; margin-left:-2px; border-radius:50%; background:var(--gold); }
+.nb-qt-grid button.on.made::after{ background:var(--bg-card); }
+.nb-qt-foot{ display:flex; justify-content:space-between; align-items:center; margin-top:6px; padding:0 6px; font-size:11px; color:var(--text-soft); }
+.nb-qt-foot button{ border:0; background:none; font-family:var(--ui-font); font-size:13px; font-weight:700; color:var(--gold); padding:8px 0; }
+.nb-qt{ max-width:680px; margin:0 auto; padding:14px 16px calc(96px + env(safe-area-inset-bottom,0px)); font-family:var(--ui-font); }
+.nb-qt-hero{ padding:6px 4px 16px; border-bottom:1px solid var(--line); }
+.nb-qt-top{ display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:700; color:var(--gold); }
+.nb-qt-fs button{ border:0; background:none; font-family:var(--ui-font); font-size:13px; color:var(--text-soft); padding:4px 0 4px 16px; }
+.nb-qt-hero h1{ margin:6px 0 0; font-size:25px; line-height:1.3; letter-spacing:-.02em; color:var(--text); word-break:keep-all; }
+.nb-qt-hero p{ margin:5px 0 0; font-size:15px; color:var(--text-soft); word-break:keep-all; }
+.nb-qt-chips{ display:flex; gap:6px; overflow-x:auto; padding:12px 0; scrollbar-width:none; }
+.nb-qt-chips button{ flex:1 0 auto; border:1px solid var(--line); border-radius:99px; background:var(--bg-card); padding:7px 10px; font-family:var(--ui-font); font-size:13px; color:var(--text); }
+.nb-qt-text{ font-family:var(--bible-font); line-height:1.85; color:var(--verse-ink); word-break:keep-all; overflow-wrap:anywhere; }
+.nb-qt-sec{ background:var(--bg-card); border:1px solid var(--line); border-radius:18px; padding:18px 16px; margin-bottom:12px; }
+.nb-qt-sec h2{ display:flex; align-items:center; gap:9px; margin:0 0 12px; font-family:var(--ui-font); font-size:1em; color:var(--text); }
+.nb-qt-sec h2 i{ flex:none; width:24px; height:24px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-style:normal; font-size:12px; background:var(--gold); color:var(--bg-card); }
+.nb-qt-sec p{ margin:.7em 0; }
+.nb-qt-sec > :first-child{ margin-top:0; }
+.nb-qt-sec > :last-child{ margin-bottom:0; }
+.nb-qt-sec p.v{ position:relative; margin:.35em 0; padding-left:1.7em; }
+.nb-qt-sec p.v sup{ position:absolute; left:0; top:.15em; font-family:var(--ui-font); font-size:.68em; font-weight:700; line-height:2.4; color:var(--gold); }
+.nb-qt-text ul{ padding-left:1.2em; }
+.nb-qt-text .sp{ height:.4em; }
+.nb-qt-text b{ font-family:var(--ui-font); }
+.nb-qt-text .aivs{ border:0; padding:0; background:none; font:inherit; color:var(--gold); text-decoration:underline; text-underline-offset:3px; }
+.nb-qt-state{ display:flex; flex-direction:column; align-items:center; gap:10px; padding:36px 4px; text-align:center; word-break:keep-all; }
+.nb-qt-state small{ color:var(--text-soft); }
+.nb-qt-state > i{ width:30px; height:30px; border-radius:50%; border:3px solid var(--line); border-top-color:var(--gold); animation:nbspin .9s linear infinite; }
+@keyframes nbspin{ to{ transform:rotate(360deg); } }
+.nb-qt-skel{ align-self:stretch; margin-top:16px; }
+.nb-qt-skel i{ display:block; height:11px; margin:14px 0; border-radius:6px; background:var(--line); opacity:.6; }
+.nb-qt-skel i:nth-child(3n){ width:72%; }
+.nb-qt-state button{ border:1px solid var(--line); border-radius:99px; background:var(--bg-card); padding:11px 22px; font-family:var(--ui-font); color:var(--text); }
+.nb-qt-end{ margin-top:20px; text-align:center; font-size:13px; }
+.nb-qt-end div{ display:flex; justify-content:center; align-items:center; gap:22px; }
+.nb-qt-end button{ border:0; background:none; padding:6px 0; font-family:var(--ui-font); font-size:13px; font-weight:600; color:var(--gold); }
+.nb-qt-end a{ color:var(--gold); text-decoration:none; font-weight:600; }
+.nb-qt-end p{ margin:8px 0 0; font-size:11.5px; color:var(--text-soft); }
+body.theme-eink .nb-qt-state i{ animation:none; }
 </style>
 <!--AI-BEGIN--><script>window.NV={l:0,r:0,b:0,w:function(){return Math.max(1,innerWidth-this.l-this.r);},h:function(){return Math.max(1,innerHeight-this.b);}};</script><!--AI-END-->
 </head>
@@ -6910,6 +7027,7 @@ function parseHash(){
   const h = location.hash.slice(1);
   if(!h) return {view:'home'};
   if(h==='books') return {view:'books'};
+  if(h==='qt') return {view:'qt'};
   if(h==='search') return {view:'search'};
   if(h==='bookmarks') return {view:'bookmarks'};
   if(h==='plan') return {view:'plan'};
@@ -6948,6 +7066,7 @@ function parseHash(){
 function setHash(s){
   if(s.view==='home') location.hash='';
   else if(s.view==='books') location.hash='books';
+  else if(s.view==='qt') location.hash='qt';
   else if(s.view==='search') location.hash='search';
   else if(s.view==='bookmarks') location.hash='bookmarks';
   else if(s.view==='plan') location.hash='plan';
@@ -11150,15 +11269,12 @@ if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => { try
 if(document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { try{ if(document.querySelector('.book-btn')) fitBookBtns(); }catch(e){} });
 function bookNameHtml(b){ return escapeHtml(b[2]); }   // 풀네임을 모두 같은 색으로 표시
 function renderBooks(){
-  const ot = bible.B.filter(b => b[0] <= 39);
-  const nt = bible.B.filter(b => b[0] >= 40);
-  const grid = (bs) => bs.map(b =>
-    '<button class="book-btn" data-action="book" data-num="'+b[0]+'" data-full="'+escapeHtml(b[2])+'" data-ab="'+escapeHtml(b[1])+'" title="'+escapeHtml(b[2])+'"><span class="bn">'+bookNameHtml(b)+'</span></button>'
+  const lastBk = Number((localStorage.getItem('lastRead')||'').split('/')[0]);
+  const grid = (a,z) => bible.B.filter(b => b[0] >= a && b[0] <= z).map(b =>
+    '<button class="book-btn'+(b[0]===lastBk?' last':'')+'" data-action="book" data-num="'+b[0]+'" data-full="'+escapeHtml(b[2])+'" data-ab="'+escapeHtml(b[1])+'" title="'+escapeHtml(b[2])+'"><span class="bn">'+bookNameHtml(b)+'</span></button>'
   ).join('');
   return `
 <header class="app-header"><div class="app-header-inner">
-  <button class="icon-btn" data-action="back" aria-label="상위로">${upIcon()}</button>
-  <a class="hdr-txt-btn" href="https://www.du.plus/duranno.com/qt" target="_blank" rel="noopener noreferrer" aria-label="생명의 삶 오늘의 말씀">생명의 삶</a>
   <h1>책 선택</h1>
   <div class="header-actions">
     <div class="font-controls">
@@ -11166,30 +11282,268 @@ function renderBooks(){
       <span class="font-step">${getFontIdx(fontGroup())}</span>
       <button data-action="font-up" aria-label="크게">+</button>
     </div>
-    <button class="icon-btn more-btn" data-action="open-more" aria-label="더보기" title="더보기">${dotsIcon()}</button>
   </div>
 </div></header>
 <div class="books-screen">
+  ${nbStatusHtml()}
+  <button class="nb-ver" data-action="open-trans-sheet" aria-label="역본 선택"><small>역본</small><b>${escapeHtml(transLabel(col1Trans))}${col2Trans==='none'?'':' · '+escapeHtml(transLabel(col2Trans))}</b><span>바꾸기 ▾</span></button>
   ${gReconnectBanner()}
-  <div class="menu-cards menu-cards-9">
-    <button class="menu-card" data-action="prayer"><span class="ic">${menuIcon('pray')}</span><span class="mc-tx">주기도·교독문</span></button>
-    <button class="menu-card" data-action="bookmarks"><span class="ic">${menuIcon('bookmark')}</span><span class="mc-tx">북마크</span></button>
-    <button class="menu-card" data-action="plan"><span class="ic">${menuIcon('plan')}</span><span class="mc-tx">통독표</span></button>
-    <button class="menu-card" data-action="mccheyne"><span class="ic">${menuIcon('cross')}</span><span class="mc-tx">맥체인</span></button>
-    <button class="menu-card" data-action="chrono"><span class="ic">${menuIcon('scroll')}</span><span class="mc-tx">연대기 통독</span></button>
-    <button class="menu-card" data-action="neulsarang"><span class="ic">${menuIcon('leaf')}</span><span class="mc-tx">100일통독</span></button>
-    <button class="menu-card" data-action="hymn"><span class="ic">${menuIcon('music')}</span><span class="mc-tx">찬송가</span></button>
-    <button class="menu-card" data-action="worship"><span class="ic">${menuIcon('music')}</span><span class="mc-tx">경배찬양</span></button>
-    <button class="menu-card" data-action="search"><span class="ic">${menuIcon('search')}</span><span class="mc-tx">성구검색</span></button>
-  </div>
-  <div class="section-title">구  약</div>
-  <div class="book-grid">${grid(ot)}</div>
-  <div class="section-title">신  약</div>
-  <div class="book-grid">${grid(nt)}</div>
+  <div class="section-title">구약</div>
+  <div class="book-grid">${grid(1,39)}</div>
+  <div class="section-title">신약</div>
+  <div class="book-grid">${grid(40,66)}</div>
   ${renderReadMarks()}
   ${renderRecentReads()}
+  <div class="nb-foot">늘성경과 함께하는 오늘</div>
+</div>
+`;
+}
+
+// ===== 생명의 삶 AI 페이지: 구글 로그인 + Gemini API 키가 모두 있을 때 사이드 메뉴의 '생명의 삶'이 이 화면을 연다 =====
+const NBQT = { busy:'', err:{}, date:'', open:false, last:{}, head:{} };   // busy=만드는 중인 날짜, last=이동 가능한 마지막 날짜(조회일별)
+function nbQtReady(){
+  try{ return (gDriveEnabled() || gIsSignedIn()) && !!(window.__neulGen && window.__neulGen.apiKey()); }catch(e){ return false; }
+}
+function nbQtToday(){ return nbDayKey(new Date()); }
+function nbQtDate(){ return NBQT.date || nbQtToday(); }
+function nbQtParse(k){ const [y,m,d] = k.split('-').map(Number); return new Date(y, m-1, d, 12); }
+function nbQtShift(k, n){ const d = nbQtParse(k); d.setDate(d.getDate()+n); return nbDayKey(d); }
+function nbQtLabel(k){ const d = nbQtParse(k); return (d.getMonth()+1)+'월 '+d.getDate()+'일 ('+'일월화수목금토'[d.getDay()]+')'; }
+// 이동 가능 범위: 이번 달 1일 ~ 두란노에 공개된 마지막 날(확인 전에는 오늘)
+function nbQtRange(){ const t = nbQtToday(); return [t.slice(0,8)+'01', NBQT.last[t] || t]; }
+async function nbQtFindLast(){
+  const t = nbQtToday();
+  if(NBQT.last[t] !== undefined || !window.__neulQt) return;
+  NBQT.last[t] = '';
+  let lo = 0, hi = 14;   // 오늘 이후 14일 안에서 공개된 마지막 날을 이분 탐색
+  try{
+    while(lo < hi){ const mid = Math.ceil((lo+hi)/2); if(await window.__neulQt.info(nbQtShift(t, mid))) lo = mid; else hi = mid-1; }
+  }catch(e){}
+  NBQT.last[t] = nbQtShift(t, lo);
+  if(state.view === 'qt') render();
+}
+function nbQtMap(){ try{ return JSON.parse(localStorage.getItem('qtAiMap')) || {}; }catch(e){ return {}; } }
+function nbQtCache(k){ const t = nbQtMap()[k || nbQtDate()]; return t ? { day:k || nbQtDate(), text:t } : null; }
+function nbQtGo(k){
+  const [a,b] = nbQtRange();
+  NBQT.open = false;
+  if(k < a || k > b) return;
+  NBQT.date = k === nbQtToday() ? '' : k;
+  delete NBQT.err[k];
+  render(); window.scrollTo(0,0);
+}
+async function nbQtRun(){
+  if(NBQT.busy || !window.__neulQt || !nbQtReady()) return;
+  const day = nbQtDate();
+  NBQT.busy = day; delete NBQT.err[day];
+  if(state.view === 'qt') render();
+  try{
+    const r = await window.__neulQt.run(day === nbQtToday() ? '' : day);
+    if(r.err) NBQT.err[day] = r.err;
+    else {
+      const m = nbQtMap(); delete m[day]; m[day] = r.text;
+      Object.keys(m).slice(0, -14).forEach(k => delete m[k]);   // 최근에 만든 14일치만 보관
+      localStorage.setItem('qtAiMap', JSON.stringify(m));
+      NBQT.head[day] = { from:r.from, subject:r.subject };
+      nbQtSaveHead();
+    }
+  }catch(e){ console.error('[QT]', e); NBQT.err[day] = 'AI 응답을 받지 못했습니다. 인터넷을 확인하고 다시 시도해 주세요.'; }
+  NBQT.busy = '';
+  if(state.view === 'qt') render();
+}
+// 화살표를 빠르게 넘길 때 지나치는 날짜까지 만들지 않도록 잠깐 기다렸다 시작
+let _nbQtTimer = null;
+function nbQtAuto(){ clearTimeout(_nbQtTimer); _nbQtTimer = setTimeout(() => { if(state.view === 'qt' && !nbQtCache() && !NBQT.err[nbQtDate()]) nbQtRun(); }, 900); }
+function nbQtFontSize(){ const v = parseInt(localStorage.getItem('qtFs'), 10); return v >= 14 && v <= 28 ? v : 17; }
+function nbQtHeads(){ try{ return JSON.parse(localStorage.getItem('qtAiHead')) || {}; }catch(e){ return {}; } }
+function nbQtSaveHead(){ const h = Object.assign(nbQtHeads(), NBQT.head), m = nbQtMap(); Object.keys(h).forEach(k => { if(!m[k]) delete h[k]; }); localStorage.setItem('qtAiHead', JSON.stringify(h)); }
+// 해설의 "**1. 오늘 본문**" 같은 큰 제목을 기준으로 나눈다
+function nbQtSections(text){
+  const out = [{ n:0, title:'', lines:[] }];
+  for(const L of String(text).split('\n')){
+    const m = /^\s*(?:#{1,4}\s*)?\*\*\s*([1-6])\.\s*([^*]+?)\s*\*\*\s*$/.exec(L) || /^\s*#{1,4}\s*([1-6])\.\s*(.+?)\s*$/.exec(L);
+    if(m) out.push({ n:+m[1], title:m[2], lines:[] }); else out[out.length-1].lines.push(L);
+  }
+  return out.filter(x => x.n || x.lines.join('').trim());
+}
+const NBQT_SHORT = ['', '본문', '배경', '설명', '도전', '묵상', '적용'];
+function nbQtArticle(text){
+  const secs = nbQtSections(text), fmt = window.__neulQt.fmt;
+  const chips = secs.filter(x => x.n).map(x => '<button data-action="qt-sec" data-n="'+x.n+'">'+(NBQT_SHORT[x.n]||x.n)+'</button>').join('');
+  const body = secs.map(x => {
+    let h;
+    if(x.n === 1) h = x.lines.map(L => {   // 본문 절은 절 번호를 작게
+      const v = /^\s*(\d{1,3})(?:[.)]|절)?\s+(.+)$/.exec(L);
+      return v ? '<p class="v"><sup>'+v[1]+'</sup>'+escapeHtml(v[2])+'</p>' : fmt(L).replace('<div class="sp"></div>','');
+    }).join('');
+    else h = fmt(x.lines.join('\n').trim());
+    return '<section class="nb-qt-sec s'+x.n+'"'+(x.n?' id="qts'+x.n+'"':'')+'>'+(x.n?'<h2><i>'+x.n+'</i>'+escapeHtml(x.title)+'</h2>':'')+h+'</section>';
+  }).join('');
+  return (chips ? '<nav class="nb-qt-chips" aria-label="단락 이동">'+chips+'</nav>' : '') + '<article class="nb-qt-text" style="font-size:'+nbQtFontSize()+'px">'+body+'</article>';
+}
+function nbQtCalendar(day){
+  const [a,b] = nbQtRange(), t = nbQtToday(), made = nbQtMap(), first = nbQtParse(a);
+  const last = new Date(first.getFullYear(), first.getMonth()+1, 0).getDate();
+  let cells = [...'일월화수목금토'].map(w => '<em>'+w+'</em>').join('') + '<span></span>'.repeat(first.getDay());
+  for(let i = 1; i <= last; i++){
+    const k = a.slice(0,8) + String(i).padStart(2,'0');
+    const cls = [k===day?'on':'', k===t?'today':'', made[k]?'made':''].join(' ').trim();
+    cells += '<button class="'+cls+'" data-action="qt-pick" data-day="'+k+'" aria-label="'+nbQtLabel(k)+(made[k]?', 저장됨':'')+'"'+(k===day?' aria-current="date"':'')+(k<a||k>b?' disabled':'')+'>'+i+'</button>';
+  }
+  return '<div class="nb-qt-scrim" data-action="qt-menu"></div><div class="nb-qt-dates" role="dialog" aria-label="날짜 선택"><div class="nb-qt-month">'+first.getFullYear()+'년 '+(first.getMonth()+1)+'월</div><div class="nb-qt-grid">'+cells+'</div>'
+    + '<div class="nb-qt-foot"><span>● 저장된 해설</span><button data-action="qt-pick" data-day="'+t+'">오늘로</button></div></div>';
+}
+function renderQt(){
+  const day = nbQtDate(), c = nbQtCache(day), [a,b] = nbQtRange();
+  const head = NBQT.head[day] || nbQtHeads()[day];
+  // 본문 범위·제목은 AI 없이 조회해서 먼저 보여 준다
+  if(!head && window.__neulQt && NBQT.head[day] === undefined){
+    NBQT.head[day] = null;
+    window.__neulQt.info(day === nbQtToday() ? '' : day).then(i => { if(i){ NBQT.head[day] = i; if(state.view === 'qt' && nbQtDate() === day) render(); } }).catch(() => {});
+  }
+  const state_ = (msg, extra) => '<div class="nb-qt-state" role="status">'+msg+(extra||'')+'</div>';
+  const skel = '<div class="nb-qt-skel" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>';
+  let body;
+  if(NBQT.busy === day) body = state_('<i></i><b>해설을 준비하고 있습니다</b><small>1분 정도 걸릴 수 있습니다</small>', skel);
+  else if(NBQT.err[day]) body = state_('<b>'+escapeHtml(NBQT.err[day])+'</b>', '<button data-action="qt-run">다시 시도</button>');
+  else if(c && window.__neulQt) body = nbQtArticle(c.text);
+  else if(!nbQtReady()) body = state_('<b>구글 로그인과 API 키 등록이 필요합니다</b>');
+  else if(NBQT.busy) body = state_('<i></i><b>'+nbQtLabel(NBQT.busy)+' 해설을 만드는 중입니다</b><small>끝나면 이 날짜를 이어서 만듭니다</small>');
+  else { body = state_('<i></i>', skel); nbQtAuto(); }
+  if(nbQtReady()) setTimeout(nbQtFindLast, 0);
+  const d = nbQtParse(day);
+  const arrow = (n, label, path) => { const k = nbQtShift(day, n); return '<button class="nb-qt-arrow" data-action="qt-step" data-step="'+n+'" aria-label="'+label+'"'+(k<a||k>b?' disabled':'')+'><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg></button>'; };
+  return `
+<header class="app-header nb-qt-header"><div class="app-header-inner">
+  <div class="nb-qt-nav">${arrow(-1,'이전 날','M15 5l-7 7 7 7')}<button class="nb-qt-date" data-action="qt-menu" aria-haspopup="dialog" aria-expanded="${NBQT.open}"><b>${d.getMonth()+1}월 ${d.getDate()}일</b><small>${'일월화수목금토'[d.getDay()]}요일${day===nbQtToday()?' · 오늘':''}</small></button>${arrow(1,'다음 날','M9 5l7 7-7 7')}</div>
+  <span class="nb-qt-spacer"></span>
+  ${NBQT.open ? nbQtCalendar(day) : ''}
+</div></header>
+<div class="nb-qt">
+  <div class="nb-qt-hero">
+    <div class="nb-qt-top"><span>생명의 삶</span><span class="nb-qt-fs"><button data-action="qt-fs" data-step="-1" aria-label="글자 작게">가−</button><button data-action="qt-fs" data-step="1" aria-label="글자 크게">가+</button></span></div>
+    <h1>${head ? escapeHtml(head.from) : nbQtLabel(day)}</h1>
+    ${head && head.subject ? '<p>'+escapeHtml(head.subject)+'</p>' : ''}
+  </div>
+  ${body}
+  <div class="nb-qt-end">
+    <div>${c && NBQT.busy !== day ? '<button data-action="qt-run">↻ 다시 만들기</button>' : ''}<a href="https://www.du.plus/duranno.com/qt" target="_blank" rel="noopener noreferrer">두란노 원문 ↗</a></div>
+    <p>AI가 만든 해설입니다. 본문과 대조해 읽어 주세요.</p>
+  </div>
 </div>`;
 }
+
+// ===== 읽기 현황: 본문 화면을 하루에 30초 이상 보면 그날을 '읽은 날'로 기록 =====
+function nbDayKey(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function nbDaysAgo(n){ const d = new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()-n); return d; }
+function nbReadDays(){
+  let days = null;
+  try{ days = JSON.parse(localStorage.getItem('readDays')); }catch(e){}
+  if(Array.isArray(days)) return days;
+  // 처음 한 번은 '최근 읽은 말씀' 시각으로 채운다
+  days = [];
+  try{ getRecentReads().forEach(it => { if(it.t && it.type !== 'hymn'){ const k = nbDayKey(new Date(it.t)); if(days.indexOf(k) < 0) days.push(k); } }); }catch(e){}
+  localStorage.setItem('readDays', JSON.stringify(days));
+  return days;
+}
+let _nbSec = 0, _nbSecDay = '';
+setInterval(() => {
+  if(document.visibilityState !== 'visible' || !state || ['reading','mccheyne-day','neulsarang-day'].indexOf(state.view) < 0 && !(state.view === 'qt' && nbQtCache())) return;
+  const k = nbDayKey(new Date());
+  if(_nbSecDay !== k){ _nbSecDay = k; _nbSec = 0; }
+  if((_nbSec += 5) < 30) return;
+  const days = nbReadDays();
+  if(days.indexOf(k) < 0){ days.push(k); localStorage.setItem('readDays', JSON.stringify(days.sort().slice(-800))); }
+}, 5000);
+
+function nbStatusHtml(){
+  const set = new Set(nbReadDays());
+  const today = set.has(nbDayKey(new Date()));
+  let n = 0;
+  for(let i = today ? 0 : 1; set.has(nbDayKey(nbDaysAgo(i))); i++) n++;
+  let title, sub;
+  if(today && n > 1){ title = n+'일 연속으로 말씀을 읽으셨습니다'; sub = '오늘도 말씀과 함께하셨습니다.'; }
+  else if(today){ title = '오늘 말씀을 읽으셨습니다'; sub = '내일도 읽으면 2일 연속입니다.'; }
+  else if(n){ title = n+'일 연속 읽기 중입니다'; sub = '오늘 읽으면 '+(n+1)+'일 연속이 됩니다.'; }
+  else {
+    let gap = 0;
+    for(let i = 2; i <= 365; i++){ if(set.has(nbDayKey(nbDaysAgo(i)))){ gap = i; break; } }
+    title = gap ? gap+'일 만에 오셨네요' : '오늘 첫 말씀을 읽어 보세요';
+    sub = gap ? '오늘부터 다시 시작해 볼까요?' : '읽은 날이 여기에 쌓입니다.';
+  }
+  let week = '';
+  for(let i = 6; i >= 0; i--){
+    const d = nbDaysAgo(i), on = set.has(nbDayKey(d));
+    week += '<li class="'+(on?'on':'')+(i===0?' today':'')+'"><i>'+(on?'✓':'')+'</i><small>'+'일월화수목금토'[d.getDay()]+'</small></li>';
+  }
+  const plans = [];
+  const add = (act, name, done, total, unit) => { if(done > 0) plans.push('<button data-action="'+act+'"><span>'+name+'</span><small>'+done+' / '+total+unit+' · '+(100*done/total).toFixed(done*100<total*10?1:0)+'%</small><em><b style="width:'+Math.max(2,Math.min(100,100*done/total))+'%"></b></em></button>'); };
+  try{ const total = bible.B.reduce((a,b) => a+b[3], 0); add('plan','통독표', Math.min(total, Object.keys(getReadMap()).length), total, '장'); }catch(e){}
+  try{ const mc = getMcMap(); add('mccheyne','맥체인', bible.C.filter(([m,d,ps]) => ps.every((x,i) => mc[mcKey(m,d,i)])).length, bible.C.length, '일'); }catch(e){}
+  try{ const cr = getCrDone(); let c = 0; for(let d=1; d<=365; d++) if(cr[d]) c++; add('chrono','연대기 통독', c, 365, '일'); }catch(e){}
+  try{ add('neulsarang','100일 통독', nsCompletedDays(), 100, '일'); }catch(e){}
+  return '<section class="nb-status"><h2>'+title+'</h2><p>'+sub+'</p><ol>'+week+'</ol>'
+    + '<div class="nb-plans">'+(plans.join('') || '<button data-action="plan"><span>통독을 시작하면 달성률이 여기에 표시됩니다</span></button>')+'</div></section>';
+}
+
+// ===== 사이드 메뉴: 상단바가 있는 모든 화면의 맨 왼쪽 ☰ =====
+function nbDrawerHtml(){
+  const v = state.view;
+  const item = (act, icon, name, on) => '<button'+(on?' class="on" aria-current="page"':'')+' data-action="'+act+'">'+menuIcon(icon)+'<span>'+name+'</span></button>';
+  return '<div class="nb-scrim" data-action="nb-close"></div>'
+    + '<aside class="nb-drawer" id="nb-drawer" aria-label="메뉴" inert>'
+    + '<div class="nb-dhead"><b>늘성경</b><button data-action="nb-close" aria-label="메뉴 닫기">✕</button></div>'
+    + '<nav>'
+    + item('books','pray','성경', v==='books'||v==='chapters'||v==='reading')
+    + '<a href="https://www.du.plus/duranno.com/qt" target="_blank" rel="noopener noreferrer" data-qt'+(nbQtReady()?' hidden':'')+'>'+menuIcon('leaf')+'<span>생명의 삶</span></a>'
+    + '<button data-action="qt-ai" data-qtai'+(v==='qt'?' class="on" aria-current="page"':'')+(nbQtReady()?'':' hidden')+'>'+menuIcon('leaf')+'<span>생명의 삶</span><em class="nb-ai">AI</em></button>'
+    + item('prayer','antiphon','주기도·교독문', v==='prayer'||v.indexOf('antiphon')===0)
+    + item('bookmarks','bookmark','북마크', v==='bookmarks')
+    + item('plan','plan','통독표', v==='plan')
+    + item('mccheyne','cross','맥체인', v.indexOf('mccheyne')===0)
+    + item('chrono','scroll','연대기 통독', v==='chrono')
+    + item('neulsarang','plan','100일통독', v.indexOf('neulsarang')===0)
+    + item('hymn','music','찬송가', v.indexOf('hymn')===0)
+    + item('worship','music','경배찬양', v.indexOf('worship')===0)
+    + item('search','search','성구검색', v==='search')
+    + '</nav><div class="nb-dfoot"><button data-action="open-more">설정</button><button data-action="go-home">표지로</button></div></aside>';
+}
+function nbInstallMenu(app){
+  const bar = app.querySelector('.app-header-inner');
+  if(!bar) return;
+  bar.querySelectorAll(':scope > .icon-btn[data-action="books"]').forEach(el => el.remove());   // '전체 목차' 아이콘은 메뉴의 '성경'이 대신한다
+  bar.insertAdjacentHTML('afterbegin', '<button class="icon-btn nb-menu" data-action="nb-open" aria-label="메뉴 열기" aria-controls="nb-drawer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:block;margin:0 auto;"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>');
+  app.insertAdjacentHTML('beforeend', nbDrawerHtml());
+}
+
+// 측면 메뉴(서랍): 버튼 또는 좌→우 밀기로 열고, 우→좌 밀기·바깥 터치·Esc로 닫는다
+function nbDrawer(open){
+  const d = document.getElementById('nb-drawer');
+  document.body.classList.toggle('nb-open', !!(open && d));
+  if(d){
+    d.inert = !open;
+    const ready = nbQtReady(), a = d.querySelector('[data-qt]'), b = d.querySelector('[data-qtai]');
+    if(a) a.hidden = ready;
+    if(b) b.hidden = !ready;
+  }
+}
+(function(){
+  let x = null, y = 0;
+  document.addEventListener('touchstart', e => {
+    x = (state && ['books','chapters','bookmarks','plan','mccheyne','chrono','neulsarang','prayer','search','hymn','qt'].indexOf(state.view) >= 0 && e.touches.length === 1 && !document.getElementById('sheet-overlay')) ? e.touches[0].clientX : null;
+    if(x !== null) y = e.touches[0].clientY;
+  }, {passive:true});
+  document.addEventListener('touchend', e => {
+    if(x === null) return;
+    const dx = e.changedTouches[0].clientX - x, dy = e.changedTouches[0].clientY - y;
+    x = null;
+    if(Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+    nbDrawer(dx > 0);
+  }, {passive:true});
+  document.addEventListener('click', e => { if(e.target.closest('.nb-drawer [data-qt]')) nbDrawer(false); });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape') nbDrawer(false); });
+  document.addEventListener('click', e => { const b = e.target.closest('.nb-qt .aivs'); if(b && window.__neulQt) window.__neulQt.open(b.dataset.ref || b.textContent); });
+})();
 
 // 최근 읽은 말씀 섹션 (전체목록 화면, 신약 격자 아래) — 최신순 5개
 function renderRecentReads(){
@@ -13981,6 +14335,7 @@ function render(){
   switch(state.view){
     case 'home': html = renderHome(); break;
     case 'books': html = renderBooks(); break;
+    case 'qt': html = renderQt(); break;
     case 'chapters': html = renderChapters(); break;
     case 'reading': html = renderReading(); break;
     case 'search':
@@ -14003,6 +14358,9 @@ function render(){
     case 'antiphon-view': html = renderAntiphonView(); break;
   }
   app.innerHTML = html;
+  nbInstallMenu(app);
+  document.body.classList.remove('nb-open');
+  document.body.classList.toggle('nb', state.view === 'books');
   try{ reapplySelection(); }catch(e){}   // 다시 그려져도(리사이즈 등) 선택 표시 유지
   document.body.classList.toggle('view-search', state.view === 'search');
   bindHandlers();
@@ -14164,6 +14522,16 @@ function bindHandlers(){
         case 'back': goBack(); break;
         case 'home': setView({view:'home'}); break;
         case 'start': setView({view:'books'}); break;
+        case 'nb-open': nbDrawer(true); break;
+        case 'nb-close': nbDrawer(false); break;
+        case 'go-home': setView({view:'home'}); break;
+        case 'qt-ai': NBQT.err = {}; NBQT.date = ''; NBQT.open = false; setView({view:'qt'}); break;
+        case 'qt-menu': NBQT.open = !NBQT.open; render(); break;
+        case 'qt-pick': nbQtGo(el.dataset.day); break;
+        case 'qt-sec': { const t = document.getElementById('qts'+el.dataset.n); if(t) window.scrollTo({ top:t.getBoundingClientRect().top + window.scrollY - 70, behavior:document.body.classList.contains('theme-eink') ? 'auto' : 'smooth' }); } break;
+        case 'qt-step': nbQtGo(nbQtShift(nbQtDate(), Number(el.dataset.step))); break;
+        case 'qt-run': nbQtRun(); break;
+        case 'qt-fs': localStorage.setItem('qtFs', Math.min(28, Math.max(14, nbQtFontSize() + Number(el.dataset.step)))); render(); break;
         case 'install-app': triggerInstall(); break;
         case 'resume': {
           const [bk, ch] = localStorage.getItem('lastRead').split('/').map(Number);
@@ -14196,7 +14564,7 @@ function bindHandlers(){
         case 'set-theme': setTheme(el.dataset.theme || 'light'); break;
         case 'open-report': openErrorReport(); break;
         case 'toggle-wake': toggleWakeLock(); break;
-        case 'open-more': openMoreSheet(); break;
+        case 'open-more': nbDrawer(false); openMoreSheet(); break;
         case 'open-trans-sheet': openTransSheet(); break;
         case 'toggle-mednote': toggleMedNote(); break;
         case 'mednote-font-up': changeMedFont(1); break;
@@ -16880,8 +17248,8 @@ const BOOK_DESC = '성경책 이름(예: 창세기, 요한복음, 시편, 요, �
 const TOOLS = [{ functionDeclarations:[
   { name:'get_passage', description:'성경 본문을 가져옵니다. 성경 구절을 인용하거나 설명하기 전에 반드시 이 도구로 본문을 확인하세요(기억으로 인용 금지). 한 번에 최대 5장.',
     parameters:{ type:'OBJECT', properties:{ book:{ type:'STRING', description:BOOK_DESC }, chapter:{ type:'INTEGER', description:'시작 장' }, chapter_to:{ type:'INTEGER', description:'끝 장(생략하면 시작 장만)' }, verse_from:{ type:'INTEGER', description:'시작 절(생략하면 장 처음부터)' }, verse_to:{ type:'INTEGER', description:'끝 절(생략하면 장 끝까지)' }, translation:{ type:'STRING', enum:['K', 'S', 'M', 'ALL'], description:'K 개역개정, S 새번역, M 현대어, ALL 세 역본 비교. 생략하면 사용자가 화면에 설정한 역본' } }, required:['book', 'chapter'] } },
-  { name:'get_today_qt', description:'두란노 생명의 삶(큐티)의 오늘 본문 구절 범위와 제목을 가져옵니다. "오늘 큐티", "생명의 삶 오늘 본문" 요청에 가장 먼저 호출하세요. 결과의 book·chapter·verse 값으로 get_passage를 호출해 본문을 확인합니다.',
-    parameters:{ type:'OBJECT', properties:{ note:{ type:'STRING', description:'비워 두세요(오늘 본문을 가져옵니다)' } } } },
+  { name:'get_today_qt', description:'두란노 생명의 삶(큐티)의 본문 구절 범위와 제목을 가져옵니다. date를 생략하면 오늘, 지정하면 그 날짜(공개된 이번 달 안에서만 가능). "오늘/어제/내일", "12월 15일" 같은 생명의 삶·큐티 본문 질문에는 반드시 이 도구를 호출하세요. 이 도구가 값을 주지 않으면 본문을 지어내지 말고 "확인 불가"라고 답합니다.',
+    parameters:{ type:'OBJECT', properties:{ date:{ type:'STRING', description:'날짜(선택). 예: "2026-12-15", "12월 15일", "어제", "내일". 생략하면 오늘' } } } },
   { name:'compare_versions', description:'여러 역본(개역개정·새번역·현대어 + 앱에 올라 있는 추가 역본)의 같은 본문을 절별로 나란히 가져와 비교합니다. 역본 비교 요청에는 반드시 이 도구를 쓰세요. versions 생략 시 개역개정 + 사용자가 지금 열어 둔 두 역본(총 3개). versions에 "CUR"를 넣으면 사용자가 지금 열어 둔 역본으로 바뀝니다(예: ["K","CUR"]). 역본은 K(개역개정), S(새번역), M(현대어) 또는 id·이름: gyhg 개역한글, barun 바른성경, gdbo 공동번역, easy 쉬운성경, easyw 쉬운말, hdi 현대인, urimal 우리말, catholic 가톨릭, kjvko 킹흠정역, esv, niv2011, niv1984, kjv, nas2020, ceb, msg, orig(원문). 한 번에 최대 6개 역본·5장.',
     parameters:{ type:'OBJECT', properties:{ book:{ type:'STRING', description:BOOK_DESC }, chapter:{ type:'INTEGER', description:'시작 장' }, chapter_to:{ type:'INTEGER', description:'끝 장(생략하면 시작 장만)' }, verse_from:{ type:'INTEGER', description:'시작 절' }, verse_to:{ type:'INTEGER', description:'끝 절' }, versions:{ type:'ARRAY', items:{ type:'STRING' }, description:'비교할 역본 목록(예: ["K","barun","S","gdbo","easy"])' } }, required:['book', 'chapter'] } },
   { name:'search_bible', description:'성경 전체에서 낱말·구절이 들어간 절을 찾습니다(글자가 그대로 일치하는 것만, 띄어쓰기로 구분한 낱말은 모두 포함된 절). 최대 30개.',
@@ -17280,17 +17648,52 @@ async function runTool(name, a, log){
   if(AIX[name]) return AIX[name](a, log);
   const needBk = () => { const b = resolveBook(a.book); if(!b) throw new Error('책 이름을 알아보지 못했습니다: ' + a.book); return b; };
   if(name === 'get_today_qt'){
-    const failMsg = e => '오늘 큐티 본문을 가져오지 못했습니다(' + e + '). 사용자에게 오늘 본문 구절을 직접 알려 달라고 요청하세요.';
-    let j;
-    try{
+    const failMsg = e => '생명의 삶 본문을 가져오지 못했습니다(' + e + '). 본문을 추측해서 답하지 말고, 사용자에게 "확인 불가"라고 알린 뒤 구절을 직접 알려 달라고 요청하세요.';
+    const ft = async url => {
       const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 9000);
-      const r = await fetch('https://www.du.plus/api/qt/today?memberNo=0&UTC=9&brandNo=35', { signal:ctl.signal, cache:'no-store' });
-      clearTimeout(tm); if(!r.ok) throw new Error('HTTP ' + r.status); j = await r.json();
-    }catch(e){ return failMsg(e && e.name === 'AbortError' ? '시간 초과' : (e && e.message || e)); }
-    const from = String(j && j.from || '').trim();
+      try{ const r = await fetch(url, { signal:ctl.signal, cache:'no-store' }); if(!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+      finally{ clearTimeout(tm); }
+    };
+    const find = (o, k, d) => { d = d || 0; if(!o || typeof o !== 'object' || d > 4) return undefined; if(o[k] != null && typeof o[k] !== 'object') return o[k]; for(const x of Object.keys(o)){ const r = find(o[x], k, d + 1); if(r != null) return r; } return undefined; };
+    const ymd = t => { const m = /(\d{4})\D+(\d{1,2})\D+(\d{1,2})/.exec(String(t || '')); return m ? [+m[1], +m[2], +m[3]] : null; };
+    let j;
+    try{ j = await ft('https://www.du.plus/api/qt/today?memberNo=0&UTC=9&brandNo=35'); }
+    catch(e){ return failMsg(e && e.name === 'AbortError' ? '시간 초과' : (e && e.message || e)); }
+    let from = String(j && j.from || '').trim();
+    let subj = String(j && j.subject || '').replace(/<br\s*\/?>/gi, ' ').replace(/\s+/g, ' ').trim();
+    let dateLabel = String(j && (j.fullDate || j.homeDate) || '');
+    const want = String(a.date || '').trim();
+    if(want && !/^(오늘|today)$/i.test(want)){
+      const base = ymd(j && j.homeDate) || ymd(j && j.fullDate);
+      if(!base || !j.id) return failMsg('오늘 날짜 정보 없음');
+      const bu = Date.UTC(base[0], base[1] - 1, base[2]);
+      let tu = null, mm;
+      if(/^(어제|yesterday)$/i.test(want)) tu = bu - 86400000;
+      else if(/^(내일|tomorrow)$/i.test(want)) tu = bu + 86400000;
+      else if(/^모레$/.test(want)) tu = bu + 2 * 86400000;
+      else if(/^그저께$/.test(want)) tu = bu - 2 * 86400000;
+      else if((mm = /(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/.exec(want))) tu = Date.UTC(+mm[1], +mm[2] - 1, +mm[3]);
+      else if((mm = /(\d{1,2})\s*월\s*(\d{1,2})\s*일?/.exec(want)) || (mm = /^(\d{1,2})[-./](\d{1,2})$/.exec(want))){
+        tu = Date.UTC(base[0], +mm[1] - 1, +mm[2]);
+        if(tu < bu - 180 * 86400000) tu = Date.UTC(base[0] + 1, +mm[1] - 1, +mm[2]);
+      }
+      else if(/^[+-]?\d{1,3}$/.test(want)) tu = bu + (+want) * 86400000;
+      if(tu == null || isNaN(tu)) return '날짜를 알아듣지 못했습니다(' + want + '). 사용자에게 날짜를 "12월 15일"처럼 다시 물어보세요.';
+      const diff = Math.round((tu - bu) / 86400000);
+      const tdt = new Date(tu); const tl = tdt.getUTCFullYear() + '년 ' + (tdt.getUTCMonth() + 1) + '월 ' + tdt.getUTCDate() + '일';
+      const notAvail = '요청한 날짜(' + tl + ')의 생명의 삶 본문을 확인할 수 없습니다. 아직 공개되지 않았거나 확인 가능한 범위(공개된 이번 달) 밖입니다. 본문을 기억이나 추측으로 답하지 마세요. 사용자에게 "확인 불가"라고 알리고 구절을 직접 알려 달라고 하세요.';
+      if(diff !== 0){
+        if(Math.abs(diff) > 45) return notAvail;
+        let d; try{ d = await ft('https://www.du.plus/api/web-view/qt/qt-detail?id=' + ((+j.id) + diff) + '&userNo=0&UTC=9'); }
+        catch(e){ return failMsg(e && e.name === 'AbortError' ? '시간 초과' : (e && e.message || e)); }
+        const got = ymd(find(d, 'date')); const sub = String(find(d, 'subTitle') || find(d, 'from') || '').trim();
+        if(!got || Date.UTC(got[0], got[1] - 1, got[2]) !== tu || !sub || !/[가-힣]/.test(sub)) return notAvail;
+        from = sub; subj = String(find(d, 'qtTitle') || find(d, 'subject') || '').replace(/<br\s*\/?>/gi, ' ').replace(/\s+/g, ' ').trim();
+        dateLabel = tl;
+      }
+    }
     if(!from) return failMsg('본문 정보 없음');
-    const subj = String(j.subject || '').replace(/<br\s*\/?>/gi, ' ').replace(/\s+/g, ' ').trim();
-    log.push('오늘 큐티 ' + from);
+    log.push('생명의 삶 ' + from);
     let call = '';
     const m = /^(.+?)\s*(\d+)(?:\s*[:：]\s*(\d+))?(?:\s*[-~–]\s*(?:(\d+)\s*[:：]\s*)?(\d+))?\s*$/.exec(from);
     const bk = m ? resolveBook(m[1].trim()) : null;
@@ -17299,7 +17702,7 @@ async function runTool(name, a, log){
       if(m[5]){ if(m[4]){ c2 = +m[4]; vt = +m[5]; } else if(m[3]){ vt = +m[5]; } else { c2 = +m[5]; } }
       call = '\nget_passage 호출값: book="' + bk[2] + '", chapter=' + c1 + (c2 > c1 ? ', chapter_to=' + c2 : '') + (vf ? ', verse_from=' + vf : '') + (vt ? ', verse_to=' + vt : '');
     }else call = '\n(구절 표기를 자동으로 해석하지 못했습니다. 위 본문 표기를 보고 직접 get_passage를 호출하세요)';
-    return '[두란노 생명의 삶 · 오늘의 큐티]\n날짜: ' + String(j.fullDate || j.homeDate || '') + '\n본문: ' + from + '\n제목: ' + subj + call + '\n(출처: 두란노 생명의 삶. 구절 범위와 제목만 사용하고 두란노의 묵상글·나눔글은 옮기지 않습니다)';
+    return '[두란노 생명의 삶 · 큐티]\n날짜: ' + dateLabel + '\n본문: ' + from + '\n제목: ' + subj + call + '\n(출처: 두란노 생명의 삶. 구절 범위와 제목만 사용하고 두란노의 묵상글·나눔글은 옮기지 않습니다)';
   }
   if(name === 'compare_versions'){
     const bk = needBk(); const c1 = clamp(+a.chapter || 1, 1, bk[3]); let c2 = clamp(+a.chapter_to || c1, c1, bk[3]); if(c2 - c1 > 4) c2 = c1 + 4;
@@ -17463,12 +17866,35 @@ async function gGen(key, body, sig){
 }
 
 window.__neulGen = { gGen, apiKey, aidJson };
+/* '생명의 삶 AI' 페이지: 도우미의 '생명의 삶' 칩과 같은 지침·도구를 쓰되, 대화창과 별개로 결과만 돌려준다 */
+window.__neulQt = {
+  fmt:t => fmt(t),
+  open:ref => { const r = parseBibleRef(ref); if(r) openPassage(r.book, r.ch, r.vs || 0); },
+  // 그날 본문 범위(AI를 쓰지 않는 조회). 없으면 null
+  async info(date){
+    const t = await runTool('get_today_qt', date ? { date } : {}, []);
+    const m = /\n본문: (.+)\n/.exec(String(t));
+    const j = /\n제목: (.+)\n/.exec(String(t));
+    return m ? { from:m[1].trim(), subject:j ? j[1].trim() : '' } : null;
+  },
+  async run(date){
+    const info = await this.info(date);
+    if(!info) return { err:'이 날짜의 생명의 삶 본문을 가져오지 못했습니다.' };
+    const log = [], ac = new AbortController();
+    const q = QT_PROMPT + '\n\n[이 화면에는 입력창이 없습니다. 본문이 40절 이상이어도 나누지 말고 1번부터 끝까지 한 번에 쓰세요.]'
+      + (date ? '\n[중요: 오늘이 아니라 ' + date + '의 본문입니다. get_today_qt를 date="' + date + '"로 호출하고, "오늘 본문"이라고 쓴 곳은 그 날짜의 본문으로 바꿔 쓰세요.]' : '');
+    const out = await runLoop([{ role:'user', parts:[{ text:q }] }], ac, log);
+    if(out.err) return { err:out.err };
+    if(!out.text || log.indexOf('생명의 삶 ' + info.from) < 0) return { err:'본문을 확인하지 못해 해설을 만들지 않았습니다. 잠시 뒤 다시 시도해 주세요.' };
+    return { text:out.text, from:info.from, subject:info.subject };
+  }
+};
 const SYS =
   '당신은 "늘성경" 앱(개역개정·새번역·현대어 대조 성경 앱) 안에 들어 있는 AI 도우미입니다. 한국어로 답하고, 성경 읽기·묵상·공부·설교 준비를 돕습니다. ' +
   '사용자는 목회자일 수도, 일반 성도일 수도 있습니다. 어려운 신학 용어는 풀어서 설명하세요.\n' +
   '규칙:\n' +
   '- 성경 본문을 인용하거나 내용을 설명하기 전에 get_passage 또는 search_bible로 본문을 확인하세요. 기억으로 본문을 적지 마세요. 인용한 본문은 어느 역본인지 밝히세요.\n' +
-  '- "오늘 큐티", "생명의 삶 오늘 본문" 요청은 get_today_qt로 오늘 본문 범위를 먼저 확인한 뒤 get_passage로 본문을 가져와 해설하세요. 두란노의 묵상글·나눔글은 가져오지 않고 해설은 직접 쓰세요. 가져오지 못하면 사용자에게 구절을 물어보세요.\n' +
+  '- 생명의 삶·큐티 본문(오늘·어제·내일·특정 날짜)은 반드시 get_today_qt로 확인하세요. 날짜가 있으면 date에 넣습니다. 이 도구가 알려 준 범위만 쓰고, 날짜별 본문을 기억·짐작으로 절대 답하지 마세요. 도구가 "확인할 수 없다"고 하면 사용자에게 "확인 불가"라고 말하고 구절을 직접 물어보세요. 확인된 본문은 get_passage로 가져와 해설하고, 두란노의 묵상글·나눔글은 가져오지 않습니다.\n' +
   '- 역본 비교 요청은 compare_versions로 여러 역본을 한 번에 가져와 비교하세요(역본을 지정하지 않으면 개역개정과 사용자가 열어 둔 두 역본). 표현이 갈리는 지점을 빠짐없이 다루세요. 원문(헬라어·히브리어)은 확실히 아는 범위에서 언급하고, 확실하지 않으면 get_original로 확인하세요.\n' +
   '- 구절은 "요 3:16", "시편 23편", "롬 8:28-30"처럼 적으세요(앱에서 눌러 이동할 수 있게 됩니다).\n' +
   '- 원어(히브리어·헬라어)·역사·지리·주석 내용은 널리 인정된 것만 말하고, 확실하지 않으면 "확실하지 않다"고 밝히세요. 지어내지 마세요.\n' +
