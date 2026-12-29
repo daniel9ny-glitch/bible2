@@ -1,0 +1,77 @@
+name: news
+on:
+  schedule:
+    - cron: '17 */3 * * *'   # 3시간마다
+  workflow_dispatch:          # 수동 실행 버튼
+permissions:
+  contents: write
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 뉴스 제목 수집
+        run: |
+          python3 - <<'PY'
+          import json, re, html, datetime, urllib.request
+          FEED = 'https://news.sbs.co.kr/news/SectionRssFeed.do?plink=RSSREADER&sectionId='
+          FEEDS = [('SBS 사회', FEED + '03'), ('SBS 국제', FEED + '07')]
+
+          def get(url):
+              req = urllib.request.Request(url, headers={'User-Agent': 'neul-bible-news/1.0'})
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  raw = r.read()
+                  cs = r.headers.get_content_charset() or 'utf-8'
+              try:
+                  return raw.decode(cs, 'replace')
+              except LookupError:
+                  return raw.decode('utf-8', 'replace')
+
+          def clean(x):
+              x = re.sub(r'<!\[CDATA\[(.*?)\]\]>', r'\1', x, flags=re.S)
+              x = html.unescape(re.sub(r'<[^>]+>', ' ', x))
+              return ' '.join(x.split())
+
+          def from_rss(text):
+              out = []
+              for block in re.findall(r'<item\b.*?</item>', text, re.S):
+                  t = re.search(r'<title>(.*?)</title>', block, re.S)
+                  u = re.search(r'<link>(.*?)</link>', block, re.S)
+                  if t and u:
+                      out.append((clean(t[1]), clean(u[1])))
+              return out
+
+          lists = []
+          seen = set()
+          for name, url in FEEDS:
+              got = []
+              try:
+                  text = get(url)
+                  for title, link in from_rss(text):
+                      if title and link.startswith('https://') and link not in seen:
+                          seen.add(link)
+                          got.append({'s': name, 't': title, 'u': link})
+                  print(name, '->', len(got), '건')
+                  if not got:
+                      print('받은 내용 앞부분:', ' '.join(text[:300].split()))
+              except Exception as e:
+                  print(name, '수집 실패:', e)
+              lists.append(got[:10])
+          items = [x for got in lists for x in got]
+          if not items:
+              raise SystemExit('수집한 뉴스가 없습니다')
+          try:
+              old = json.load(open('news.json', encoding='utf-8')).get('items')
+          except Exception:
+              old = None
+          if items != old:
+              now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
+              json.dump({'at': now.isoformat(timespec='minutes'), 'items': items},
+                        open('news.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+          PY
+      - name: 저장
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add news.json
+          git diff --cached --quiet || (git commit -m "news update" && git push)
