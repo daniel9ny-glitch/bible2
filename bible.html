@@ -5890,6 +5890,24 @@ body.theme-eink .nb-qt-state i{ animation:none; }
   body.vm2[data-col2="S"] .nb-qt-read .verse-row .std,
   body.vm2[data-col2="X"] .nb-qt-read .verse-row .xb{ grid-column:2 !important; grid-row:2 !important; border-left:none !important; padding-left:0 !important; border-top:1px solid var(--line-soft) !important; padding-top:3px !important; }
 }
+
+.app-header-inner > [data-find]{ margin-left:auto; }
+.app-header-inner > [data-find] + .header-actions{ margin-left:6px; }
+#nb-find{ position:fixed; inset:0; z-index:4000; background:rgba(0,0,0,.35); display:flex; justify-content:center; align-items:flex-start; }
+.nbf-box{ width:100%; max-width:640px; max-height:82vh; max-height:82dvh; display:flex; flex-direction:column; background:var(--bg); color:var(--text); border-radius:0 0 20px 20px; box-shadow:var(--shadow-lg); padding:calc(10px + env(safe-area-inset-top)) 14px 12px; font-family:var(--ui-font); }
+.nbf-box form{ display:flex; gap:6px; }
+.nbf-box input{ flex:1; min-width:0; font:inherit; font-size:1rem; padding:11px 16px; border-radius:999px; border:1px solid var(--line); background:var(--bg-card); color:var(--text); }
+.nbf-box form button{ font:inherit; font-weight:700; border:0; border-radius:999px; padding:0 14px; background:var(--gold); color:var(--bg); cursor:pointer; white-space:nowrap; }
+.nbf-box form .nbf-x{ background:transparent; color:var(--text-soft); padding:0 8px; }
+.nbf-scope{ display:flex; gap:6px; margin-top:10px; flex-wrap:wrap; }
+.nbf-scope button{ font:inherit; font-size:.82rem; padding:6px 12px; border-radius:999px; border:1px solid var(--line); background:var(--bg-card); color:var(--text); cursor:pointer; }
+.nbf-scope button[aria-pressed="true"]{ background:var(--gold); border-color:var(--gold); color:var(--bg); }
+.nbf-out{ overflow-y:auto; overscroll-behavior:contain; margin-top:6px; min-height:0; }
+.nbf-info{ margin:8px 4px; font-size:.8rem; color:var(--text-soft); }
+.nbf-row{ display:block; width:100%; text-align:left; font:inherit; background:transparent; color:var(--verse-ink); border:0; border-top:1px solid var(--line-soft); padding:11px 4px; cursor:pointer; }
+.nbf-row b{ display:block; font-size:.82rem; color:var(--gold); margin-bottom:3px; }
+.nbf-row span{ font-family:var(--bible-font); line-height:1.6; }
+.nbf-row mark{ background:var(--bg-hover); color:inherit; font-weight:700; }
 </style>
 <!--AI-BEGIN--><script>window.NV={l:0,r:0,b:0,w:function(){return Math.max(1,innerWidth-this.l-this.r);},h:function(){return Math.max(1,innerHeight-this.b);}};</script><!--AI-END-->
 </head>
@@ -11716,7 +11734,7 @@ function renderOrig(){
 </main>
 <nav class="bottom-nav">
   <button data-o="step" data-d="-1"${first?' disabled':''}>◀ 이전 장</button>
-  <button class="nav-mid" data-action="title-nav" aria-label="권·장 선택" title="목록">${tocListIcon()}</button>
+  <button class="nav-mid" type="button" data-find aria-label="성구검색" title="성구검색">${NB_FIND_ICON}</button>
   <button data-o="step" data-d="1"${last?' disabled':''}>다음 장 ▶</button>
 </nav>`;
 }
@@ -11793,6 +11811,59 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => { if(e.key === 'Escape') nboClose(); });
 window.addEventListener('hashchange', () => { if(location.hash.indexOf('#orig') !== 0) nboClose(); });
 
+const NB_FIND_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:block;margin:0 auto;"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>';
+// ── 어디서나 여는 성구검색 드롭다운 ──
+const nbFindState = { q:'', scope:'all' };
+function nbFindClose(){ const el = document.getElementById('nb-find'); if(el) el.remove(); }
+function nbFindRun(){
+  const el = document.getElementById('nb-find'); if(!el) return;
+  const out = el.querySelector('.nbf-out'), q = el.querySelector('input').value.trim();
+  nbFindState.q = q;
+  if(!q){ out.innerHTML = '<p class="nbf-info">단어를 띄어 쓰면 모두 들어간 구절을 찾습니다.</p>'; return; }
+  out.innerHTML = '<p class="nbf-info">검색 중…</p>';
+  setTimeout(() => {
+    if(!el.isConnected || nbFindState.q !== q) return;
+    const list = doSearch(q, 101, nbFindState.scope);
+    out.innerHTML = '<p class="nbf-info">' + (list.length > 100 ? '100건까지 표시' : list.length + '건') + '</p>'
+      + list.slice(0, 100).map(r => {
+          const t = (r.kHit || r.partial) ? r.ktext : r.mHit ? r.mtext : r.stext;
+          return '<button type="button" class="nbf-row" data-b="' + r.book + '" data-c="' + r.ch + '" data-v="' + r.vs + '"><b>'
+            + escapeHtml(findBook(r.book)[2]) + ' ' + r.ch + ':' + r.vs + '</b><span>' + highlightFull(t || r.ktext, r.keywords) + '</span></button>';
+        }).join('');
+    out.scrollTop = 0;
+  }, 30);
+}
+function nbFindOpen(){
+  nbFindClose();
+  const chips = [['all','전체'],['kjv','개역개정'],['modern','현대어'],['std','새번역']].map(c =>
+    '<button type="button" data-s="' + c[0] + '" aria-pressed="' + (nbFindState.scope === c[0]) + '">' + c[1] + '</button>').join('');
+  document.body.insertAdjacentHTML('beforeend', '<div id="nb-find"><div class="nbf-box" role="dialog" aria-label="성구검색">'
+    + '<form><input type="search" enterkeyhint="search" autocomplete="off" placeholder="성구검색"><button type="submit">검색</button><button type="button" class="nbf-x" aria-label="닫기">✕</button></form>'
+    + '<div class="nbf-scope">' + chips + '</div><div class="nbf-out"></div></div></div>');
+  const el = document.getElementById('nb-find'), inp = el.querySelector('input');
+  inp.value = nbFindState.q; nbFindRun(); inp.focus(); inp.select();
+  el.querySelector('form').addEventListener('submit', e => { e.preventDefault(); inp.blur(); nbFindRun(); });
+  el.addEventListener('keydown', e => { e.stopPropagation(); if(e.key === 'Escape') nbFindClose(); });
+  el.addEventListener('click', e => {
+    e.stopPropagation();
+    if(e.target === el || e.target.closest('.nbf-x')) return nbFindClose();
+    const chip = e.target.closest('[data-s]');
+    if(chip){
+      nbFindState.scope = chip.dataset.s;
+      el.querySelectorAll('[data-s]').forEach(x => x.setAttribute('aria-pressed', x === chip));
+      return nbFindRun();
+    }
+    const row = e.target.closest('.nbf-row');
+    if(row){
+      const b = +row.dataset.b, c = +row.dataset.c, v = +row.dataset.v;
+      nbFindClose();
+      setView({view:'reading', book:b, ch:c, targetVs:v, targetBook:b, targetCh:c});
+    }
+  });
+}
+document.addEventListener('click', e => { if(e.target.closest('[data-find]')){ e.preventDefault(); nbFindOpen(); } });
+window.addEventListener('hashchange', nbFindClose);
+
 function nbDrawerHtml(){
   const v = state.view;
   const item = (act, icon, name, on) => '<button'+(on?' class="on" aria-current="page"':'')+' data-action="'+act+'">'+menuIcon(icon)+'<span>'+name+'</span></button>';
@@ -11802,16 +11873,16 @@ function nbDrawerHtml(){
     + '<nav>'
     + '<h3>말씀</h3>'
     + item('books','pray','성경', v==='books'||v==='chapters'||v==='reading')
-    + item('orig','scroll','원어 읽기', v==='orig')
     + '<a href="https://www.du.plus/duranno.com/qt" target="_blank" rel="noopener noreferrer" data-qt'+(nbQtReady()?' hidden':'')+'>'+menuIcon('leaf')+'<span>생명의 삶</span></a>'
     + '<button data-action="qt-ai" data-qtai'+(v==='qt'?' class="on" aria-current="page"':'')+(nbQtReady()?'':' hidden')+'>'+menuIcon('leaf')+'<span>생명의 삶</span><em class="nb-ai">AI</em></button>'
     + item('search','search','성구검색', v==='search')
     + item('bookmarks','bookmark','북마크', v==='bookmarks')
+    + item('plan','plan','통독표', v==='plan')
     + '<h3>성경읽기</h3>'
+    + item('orig','scroll','원어 읽기', v==='orig')
     + item('mccheyne','cross','맥체인 성경읽기', v.indexOf('mccheyne')===0)
     + item('neulsarang','plan','늘사랑 100일 통독', v.indexOf('neulsarang')===0)
     + item('chrono','scroll','연대순 성경읽기', v==='chrono')
-    + item('plan','plan','통독표', v==='plan')
     + '<h3>예배·찬양</h3>'
     + item('prayer','antiphon','주기도·교독문', v==='prayer'||v.indexOf('antiphon')===0)
     + item('hymn','music','찬송가', v.indexOf('hymn')===0)
@@ -11824,6 +11895,12 @@ function nbInstallMenu(app){
   if(!bar) return;
   bar.querySelectorAll(':scope > .icon-btn[data-action="books"]').forEach(el => el.remove());   // '전체 목차' 아이콘은 메뉴의 '성경'이 대신한다
   bar.insertAdjacentHTML('afterbegin', '<button class="icon-btn nb-menu" data-action="nb-open" aria-label="메뉴 열기" aria-controls="nb-drawer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:block;margin:0 auto;"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>');
+  // 어디서나 성구검색: 본문 화면은 하단 바에, 나머지는 상단에 (검색 화면은 제외)
+  if(state.view !== 'reading' && state.view !== 'orig' && state.view !== 'search' && !bar.querySelector('[data-find]')){
+    const fb = '<button class="icon-btn" type="button" data-find aria-label="성구검색" aria-haspopup="dialog">' + NB_FIND_ICON + '</button>';
+    const sp = bar.querySelector(':scope > .header-spacer'), ac = bar.querySelector(':scope > .header-actions');
+    if(sp) sp.outerHTML = fb; else if(ac) ac.insertAdjacentHTML('beforebegin', fb); else bar.insertAdjacentHTML('beforeend', fb);
+  }
   app.insertAdjacentHTML('beforeend', nbDrawerHtml());
 }
 
@@ -11841,7 +11918,7 @@ function nbDrawer(open){
 (function(){
   let x = null, y = 0;
   document.addEventListener('touchstart', e => {
-    x = (state && ['books','chapters','bookmarks','plan','mccheyne','chrono','neulsarang','prayer','search','hymn','qt','orig'].indexOf(state.view) >= 0 && e.touches.length === 1 && !document.getElementById('sheet-overlay')) ? e.touches[0].clientX : null;
+    x = (state && ['books','chapters','bookmarks','plan','mccheyne','chrono','neulsarang','prayer','search','hymn','qt','orig'].indexOf(state.view) >= 0 && e.touches.length === 1 && !document.getElementById('sheet-overlay') && !document.getElementById('nb-find')) ? e.touches[0].clientX : null;
     if(x !== null) y = e.touches[0].clientY;
   }, {passive:true});
   document.addEventListener('touchend', e => {
@@ -12213,7 +12290,7 @@ ${mcContextBar}
   </div>
   <button class="nav-mid tts-btn" data-action="toggle-tts" aria-label="재생 / 일시정지">${ttsIcon()}</button>
   <div class="nav-mid-slot">
-    <button class="nav-mid tts-mid-default" data-action="${cr ? 'chrono' : mc ? 'mccheyne' : ns ? 'neulsarang' : 'chapters'}" data-num="${state.book}" title="목록">${cr ? menuIcon('scroll') : mc ? menuIcon('cross') : ns ? menuIcon('leaf') : tocListIcon()}</button>
+    <button class="nav-mid tts-mid-default" type="button" data-find title="성구검색" aria-label="성구검색">${NB_FIND_ICON}</button>
     <button class="nav-mid tts-rate-btn tts-mid-rate" data-action="tts-rate-up" aria-label="재생 속도 빠르게">${ttsRateUpContent()}</button>
   </div>
   <button id="next-read-btn" class="next-locked" data-action="${nextAction}" ${nextDisabled ? 'disabled' : ''} title="본문을 끝까지 읽으면 활성화됩니다">${nextLabel}</button>
