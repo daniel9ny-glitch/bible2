@@ -5680,6 +5680,7 @@ body.nb .books-screen{ padding:0 14px calc(32px + env(safe-area-inset-bottom,0px
 .nb-status ol{ display:flex; justify-content:space-between; margin:14px 0 0; padding:0; list-style:none; }
 .nb-status li{ display:flex; flex-direction:column; align-items:center; gap:4px; }
 .nb-status li i{ width:30px; height:30px; border-radius:50%; background:var(--bg-hover); font-style:normal; font-size:14px; font-weight:800; line-height:30px; text-align:center; }
+.nb-status li.next{ opacity:.5; }
 .nb-status li.on i{ background:var(--gold); color:var(--bg); }
 .nb-status li.today i{ outline:2px solid var(--gold); outline-offset:2px; }
 .nb-status li small{ font-size:11px; color:var(--text-soft); }
@@ -9670,7 +9671,7 @@ function tombTime(tombs, store, id){
 }
 
 const SYNC_TIME_LS = 'syncLastTime';       // 마지막 동기화 시각
-const APP_BUILD = 'v1229-cheer2';       // 코드 버전(새 파일 적용 여부 확인용)
+const APP_BUILD = 'v1229-week';       // 코드 버전(새 파일 적용 여부 확인용)
 const SYNC_DRIVE_LS = 'syncDriveEnabled';  // 구글 드라이브 동기화 사용 중인지(자동 동기화 켜짐)
 
 // 현재 기기의 모든 기록을 하나의 객체로 모은다
@@ -11912,9 +11913,10 @@ function nbStatusHtml(){
   const cnt = nbChapterCounts();
   const sub = '오늘 '+cnt.day+'장, 이번 주 총 '+cnt.week+'장 읽으셨습니다.';
   let week = '';
-  for(let i = 6; i >= 0; i--){
-    const d = nbDaysAgo(i), on = set.has(nbDayKey(d));
-    week += '<li class="'+(on?'on':'')+(i===0?' today':'')+'"><i>'+(on?'✓':'')+'</i><small>'+'일월화수목금토'[d.getDay()]+'</small></li>';
+  const dow = new Date().getDay();   // 주일(일)부터 토요일까지
+  for(let w = 0; w < 7; w++){
+    const i = dow - w, d = nbDaysAgo(i), on = set.has(nbDayKey(d));
+    week += '<li class="'+(on?'on':'')+(i===0?' today':'')+(i<0?' next':'')+'"><i>'+(on?'✓':'')+'</i><small>'+'일월화수목금토'[w]+'</small></li>';
   }
   const plans = [];
   const add = (act, name, done, total, unit) => { if(done > 0) plans.push('<button data-action="'+act+'"><span>'+name+'</span><small>'+done+' / '+total+unit+' · '+(100*done/total).toFixed(done*100<total*10?1:0)+'%</small><em><b style="width:'+Math.max(2,Math.min(100,100*done/total))+'%"></b></em></button>'); };
