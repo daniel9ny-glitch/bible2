@@ -1,0 +1,86 @@
+name: news
+on:
+  schedule:
+    - cron: '17 */3 * * *'   # 3시간마다
+  workflow_dispatch:          # 수동 실행 버튼
+permissions:
+  contents: write
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 뉴스 제목 수집
+        run: |
+          python3 - <<'PY'
+          import json, re, html, datetime, urllib.request
+          BASE = 'https://www.christiantoday.co.kr'
+          NAME = '크리스천투데이'
+
+          def get(url):
+              req = urllib.request.Request(url, headers={'User-Agent': 'neul-bible-news/1.0'})
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  raw = r.read()
+                  cs = r.headers.get_content_charset() or 'utf-8'
+              try:
+                  return raw.decode(cs, 'replace')
+              except LookupError:
+                  return raw.decode('utf-8', 'replace')
+
+          def clean(x):
+              x = re.sub(r'<!\[CDATA\[(.*?)\]\]>', r'\1', x, flags=re.S)
+              x = html.unescape(re.sub(r'<[^>]+>', ' ', x))
+              return ' '.join(x.split())
+
+          def from_rss(text):
+              out = []
+              for block in re.findall(r'<item\b.*?</item>', text, re.S):
+                  t = re.search(r'<title>(.*?)</title>', block, re.S)
+                  u = re.search(r'<link>(.*?)</link>', block, re.S)
+                  if t and u:
+                      out.append((clean(t[1]), clean(u[1])))
+              return out
+
+          def from_home(text):
+              out = []
+              pat = r'<a\b[^>]*href="(?:%s)?/news/(\d+)[^"]*"[^>]*>(.*?)</a>' % re.escape(BASE)
+              for num, inner in re.findall(pat, text, re.S):
+                  title = clean(inner)
+                  if len(title) >= 12:
+                      out.append((title, BASE + '/news/' + num))
+              return out
+
+          items = []
+          for url, parse in ((BASE + '/rss/archives/all.xml', from_rss), (BASE + '/', from_home)):
+              try:
+                  text = get(url)
+                  seen = set()
+                  for title, link in parse(text):
+                      if title and link.startswith('https://') and link not in seen:
+                          seen.add(link)
+                          items.append({'s': NAME, 't': title, 'u': link})
+                  print(url, '->', len(items), '건')
+                  if not items:
+                      print('받은 내용 앞부분:', ' '.join(text[:300].split()))
+              except Exception as e:
+                  print(url, '수집 실패:', e)
+              if items:
+                  break
+          items = items[:20]
+          if not items:
+              raise SystemExit('수집한 뉴스가 없습니다')
+          try:
+              old = json.load(open('news.json', encoding='utf-8')).get('items')
+          except Exception:
+              old = None
+          if items != old:
+              now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9)))
+              json.dump({'at': now.isoformat(timespec='minutes'), 'items': items},
+                        open('news.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+          PY
+      - name: 저장
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add news.json
+          git diff --cached --quiet || (git commit -m "news update" && git push)
