@@ -5466,6 +5466,7 @@ body.ai-dk .ws-modal-overlay{
 }
 #ai-fab svg{ width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
 #ai-fab.idle{ opacity:.10; box-shadow:none; }
+html.plat-ios #ai-fab.idle{ opacity:.20; }   /* 아이폰·아이패드: 흐려져도 보이게 */
 #ai-fab.drag{ cursor:grabbing; transform:scale(1.08); transition:transform .15s; }
 #ai-fab[hidden]{ display:none; }
 body.theme-eink #ai-fab{ background:#111; color:#fff; box-shadow:none; border:1px solid #111; }
@@ -5712,6 +5713,7 @@ body.nb-open{ overflow:hidden; }
 body.nb-open .nb-scrim{ opacity:1; visibility:visible; }
 body.nb-open .nb-drawer{ transform:none; visibility:visible; }
 body.nb-open #ai-fab{ display:none; }
+body.sheet-open #ai-fab{ display:none; }   /* 설정·시트 위에 AI 버튼이 겹치지 않게 */
 .nb-drawer button{ border:0; background:transparent; font-family:var(--ui-font); color:inherit; }
 .nb-dhead{ display:flex; justify-content:space-between; align-items:center; padding:0 4px 10px 12px; font-size:18px; }
 .nb-dhead button{ padding:10px; color:var(--text-soft); }
@@ -5891,6 +5893,16 @@ body.theme-eink .nb-qt-state i{ animation:none; }
   body.vm2[data-col2="X"] .nb-qt-read .verse-row .xb{ grid-column:2 !important; grid-row:2 !important; border-left:none !important; padding-left:0 !important; border-top:1px solid var(--line-soft) !important; padding-top:3px !important; }
 }
 
+.link-head{ display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.link-head b{ flex:1; font-size:1.05rem; }
+.link-head button{ border:0; background:none; font:inherit; font-size:1.2rem; color:var(--text-soft); padding:6px 10px; cursor:pointer; }
+.link-body{ font-family:var(--ui-font); color:var(--text); overflow-y:auto; }
+.link-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 2px; border-bottom:1px solid var(--line-soft); font-size:.92rem; font-weight:700; }
+.link-row > div{ display:flex; flex:none; padding:3px; gap:3px; border-radius:999px; background:var(--bg-hover); }
+.link-row button{ font:inherit; font-size:.82rem; border:0; border-radius:999px; padding:7px 15px; background:transparent; color:var(--text-soft); cursor:pointer; }
+.link-row button[aria-pressed="true"]{ background:var(--gold); color:var(--bg); }
+.link-body p{ margin:12px 2px; font-size:.8rem; line-height:1.7; color:var(--text-soft); }
+.link-body .link-merge{ width:100%; font:inherit; font-weight:700; font-size:.9rem; padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--bg-card); color:var(--gold); cursor:pointer; }
 .app-header-inner > [data-find]{ margin-left:auto; }
 .app-header-inner > [data-find] + .header-actions{ margin-left:6px; }
 #nb-find{ position:fixed; inset:0; z-index:4000; background:rgba(0,0,0,.35); display:flex; justify-content:center; align-items:flex-start; }
@@ -7460,7 +7472,146 @@ function mcSlotSegments(p){
   return whole;
 }
 
-function markCurrentRead(){
+// ===== 통독 기록 함께/따로 계산 =====
+// 네 기록(통독표·맥체인·연대순·100일)의 항목을 '절 범위'로 바꿔, '함께'로 켠 기록끼리 서로 채운다.
+const LINK_PLANS = [['plan','통독표'],['mc','맥체인'],['cr','연대순'],['ns','100일']];
+function linkCfg(){
+  let c = {};
+  try{ c = JSON.parse(localStorage.getItem('readLink') || '{}') || {}; }catch(e){}
+  const out = {}; LINK_PLANS.forEach(p => out[p[0]] = c[p[0]] !== false); return out;
+}
+function linkChLen(b, c){ return Math.max(1, ((bible.K[b]||{})[c] || []).length - 1); }
+function linkFull(b, c){ return [b, c, 1, linkChLen(b, c)]; }
+// 맥체인 칸 이름("창9~10", "눅1:1~38", "출11:1~12:28") → 절 범위
+function linkMcSegs(b, ch, label){
+  const m = /^[가-힣]+(\d+)(?::(\d+))?(?:~(\d+)(?::(\d+))?)?$/.exec(String(label).replace(/\s/g,''));
+  if(!m) return [linkFull(b, ch)];
+  const c1 = +m[1], v1 = m[2] ? +m[2] : 0;
+  let c2 = c1, v2 = 0;
+  if(m[3]){
+    if(m[4]){ c2 = +m[3]; v2 = +m[4]; }
+    else if(v1){ v2 = +m[3]; }
+    else c2 = +m[3];
+  } else if(v1) v2 = v1;
+  const out = [];
+  for(let c = c1; c <= c2; c++) out.push([b, c, (c === c1 && v1) ? v1 : 1, (c === c2 && v2) ? v2 : linkChLen(b, c)]);
+  return out;
+}
+let _linkItems = null;
+function linkItems(){
+  if(_linkItems) return _linkItems;
+  const plan = [], mc = [], cr = [], ns = [];
+  bible.B.forEach(bk => { for(let c = 1; c <= bk[3]; c++) plan.push([bk[0]+':'+c, [linkFull(bk[0], c)]]); });
+  bible.C.forEach(([mo, d, ps]) => ps.forEach((x, i) => mc.push([mcKey(mo, d, i), linkMcSegs(x[0], x[1], x[2])])));
+  NEULSARANG_100.forEach(e => nsParseRange(e[1]).forEach(c => ns.push([e[0]+':'+c.book+':'+c.ch, [linkFull(c.book, c.ch)]])));
+  for(let d = 1; d <= 365; d++){
+    const e = crFind(d); if(!e) continue;
+    const refs = (e.refs || []).slice();
+    (e.events || []).forEach(ev => (ev.rows || []).forEach(r => (r.refs || []).forEach(x => refs.push(x))));
+    const segs = [];
+    refs.forEach(([b, c1, v1, c2, v2]) => {
+      for(let c = c1; c <= c2; c++){
+        const n = linkChLen(b, c);
+        segs.push([b, c, c === c1 ? v1 : 1, (c === c2 && v2 !== -1) ? Math.min(v2, n) : n]);
+      }
+    });
+    if(segs.length) cr.push([String(d), segs]);
+  }
+  return (_linkItems = { plan, mc, cr, ns });
+}
+const linkStore = {
+  plan:[() => getReadMap(), m => saveReadMap(m)], mc:[() => getMcMap(), m => saveMcMap(m)],
+  cr:[() => getCrDone(), m => saveCrDone(m)], ns:[() => getNsMap(), m => saveNsMap(m)]
+};
+function linkSnapshot(){ const o = {}; LINK_PLANS.forEach(p => o[p[0]] = linkStore[p[0]][0]()); return o; }
+// segs → { "b:c": Set(절) }
+function linkAddSegs(cov, segs){
+  segs.forEach(([b, c, a, z]) => { const set = cov[b+':'+c] || (cov[b+':'+c] = new Set()); for(let v = a; v <= z; v++) set.add(v); });
+}
+const linkTouches = (cov, segs) => segs.some(([b, c, a, z]) => { const set = cov[b+':'+c]; if(!set) return false; for(let v = a; v <= z; v++) if(set.has(v)) return true; return false; });
+const linkCovers = (cov, segs) => segs.every(([b, c, a, z]) => { const set = cov[b+':'+c]; if(!set) return false; for(let v = a; v <= z; v++) if(!set.has(v)) return false; return true; });
+// affected에 걸친 항목 중 '함께' 기록들이 모두 덮은 것을 체크한다 (affected 없으면 전체)
+function linkFill(affected){
+  const cfg = linkCfg(), items = linkItems(), maps = linkSnapshot();
+  const on = LINK_PLANS.map(p => p[0]).filter(k => cfg[k]);
+  if(on.length < 2) return 0;
+  const pool = {};
+  on.forEach(k => items[k].forEach(([key, segs]) => { if(maps[k][key]) linkAddSegs(pool, segs); }));
+  let n = 0; const now = Date.now();
+  on.forEach(k => {
+    let changed = false;
+    items[k].forEach(([key, segs]) => {
+      if(!maps[k][key] && (!affected || linkTouches(affected, segs)) && linkCovers(pool, segs)){ maps[k][key] = now; changed = true; n++; }
+    });
+    if(changed) linkStore[k][1](maps[k]);
+  });
+  return n;
+}
+// 체크/해제 동작을 감싸서, 바뀐 부분만 '함께' 기록에 반영
+function linkedDo(fn){
+  const before = linkSnapshot();
+  fn();
+  try{
+    const cfg = linkCfg(), items = linkItems(), after = linkSnapshot();
+    const added = {}, removed = {};
+    let hasAdd = false, hasDel = false;
+    LINK_PLANS.forEach(([k]) => {
+      if(!cfg[k]) return;
+      items[k].forEach(([key, segs]) => {
+        if(!before[k][key] && after[k][key]){ linkAddSegs(added, segs); hasAdd = true; }
+        else if(before[k][key] && !after[k][key]){ linkAddSegs(removed, segs); hasDel = true; }
+      });
+    });
+    if(hasDel) LINK_PLANS.forEach(([k]) => {
+      if(!cfg[k]) return;
+      const m = linkStore[k][0](); let changed = false;
+      items[k].forEach(([key, segs]) => { if(m[key] && linkTouches(removed, segs)){ delete m[key]; changed = true; } });
+      if(changed) linkStore[k][1](m);
+    });
+    if(hasAdd) linkFill(added);
+  }catch(e){ console.error('[함께 체크]', e); }
+}
+function linkSheetBody(){
+  const cfg = linkCfg();
+  const full = { plan:'통독표 · 일반 읽기', mc:'맥체인 성경읽기', cr:'연대순 성경읽기', ns:'늘사랑 100일 통독' };
+  return LINK_PLANS.map(([k]) => '<div class="link-row"><span>' + full[k] + '</span><div role="group" aria-label="' + full[k] + '">'
+      + [['1','통합',cfg[k]],['0','개별',!cfg[k]]].map(o => '<button type="button" data-link="' + k + '" data-v="' + o[0] + '" aria-pressed="' + o[2] + '">' + o[1] + '</button>').join('')
+      + '</div></div>').join('')
+    + '<p><b>통합</b> · 통합으로 정한 통독끼리는 어디서 읽어도 함께 체크됩니다.<br><b>개별</b> · 그 통독에서 읽은 것만 따로 계산합니다.</p>'
+    + '<button type="button" class="link-merge" data-link-merge>지금까지 읽은 기록 합치기</button>';
+}
+function openLinkSheet(){
+  closeSheet();
+  const ov = document.createElement('div');
+  ov.id = 'sheet-overlay'; ov.className = 'sheet-overlay';
+  ov.innerHTML = '<div class="sheet" role="dialog" aria-label="통독기록 관리"><div class="sheet-grip"></div>'
+    + '<div class="link-head"><button type="button" data-link-back aria-label="설정으로">‹</button><b>통독기록 관리</b><button type="button" data-link-close aria-label="닫기">✕</button></div>'
+    + '<div class="link-body">' + linkSheetBody() + '</div></div>';
+  document.body.appendChild(ov);
+  document.body.classList.add('sheet-open');
+  requestAnimationFrame(() => ov.classList.add('show'));
+  ov.addEventListener('click', e => {
+    if(e.target === ov || e.target.closest('[data-link-close]')) return closeSheet();
+    if(e.target.closest('[data-link-back]')){ closeSheet(); return openMoreSheet(); }
+    const t = e.target.closest('[data-link]');
+    if(t){
+      const cfg = linkCfg(); cfg[t.dataset.link] = t.dataset.v === '1'; cfg.t = Date.now();
+      localStorage.setItem('readLink', JSON.stringify(cfg));
+      if(typeof gScheduleAutoUpload === 'function') gScheduleAutoUpload();
+      ov.querySelector('.link-body').innerHTML = linkSheetBody();
+      return;
+    }
+    if(e.target.closest('[data-link-merge]')){
+      if(!confirm('‘통합’으로 정한 통독끼리 지금까지의 읽기 기록을 합칠까요?\n합친 체크는 한 번에 되돌릴 수 없습니다.')) return;
+      const n = linkFill(null);
+      render();
+      showToast(n ? n + '개 항목을 체크했습니다' : '합칠 기록이 없습니다');
+    }
+  });
+}
+
+function markCurrentRead(){ linkedDo(markCurrentReadOwn); }
+function markCurrentReadOwn(){
   const s = state;
   if(!s || s.view !== 'reading') return;
   if(s.mc){
@@ -7490,7 +7641,6 @@ function markCurrentRead(){
     crMarkDone(s.cr.day);
   } else {
     markChapterRead(s.book, s.ch);
-    updateMccheyneFromRead(s.book, s.ch);
   }
 }
 
@@ -9480,6 +9630,11 @@ const SYNC_KEYS = [
   'recentReads',     // 최근 읽은 말씀 (저장 20개, 화면 표시 5개)
   'worshipCustom',   // 경배찬양 추가곡(나만의 악보) — 곡 전체 목록 동기화
   'worshipEdits',    // 경배찬양 제목/번호 편집
+  'readDays',        // 읽은 날(연속 읽기 현황)
+  'readLink',        // 통독기록 관리: 통합·개별 설정
+  'nbOrigSaved',     // 원어 읽기 복습함
+  'qtAi3',           // 생명의 삶 AI 해설(최근 7일치)
+  'qtAiHead',        // 생명의 삶 AI 해설의 날짜별 본문 정보
   'syncTombstones',  // 삭제 기록(삭제 동기화용) — { "store|id": deleteTimeMs }
 ];
 
@@ -9506,7 +9661,7 @@ function tombTime(tombs, store, id){
 }
 
 const SYNC_TIME_LS = 'syncLastTime';       // 마지막 동기화 시각
-const APP_BUILD = 'v1220-chrono3-plan6';       // 코드 버전(새 파일 적용 여부 확인용)
+const APP_BUILD = 'v1229-sync-qt';       // 코드 버전(새 파일 적용 여부 확인용)
 const SYNC_DRIVE_LS = 'syncDriveEnabled';  // 구글 드라이브 동기화 사용 중인지(자동 동기화 켜짐)
 
 // 현재 기기의 모든 기록을 하나의 객체로 모은다
@@ -9603,6 +9758,7 @@ function applyBackupData(data, mode){
   }
   // 동기화로 localStorage가 바뀌면 경배찬양 메모리 변수도 다시 읽어들인다
   if(typeof trReload === 'function') trReload();
+  if(typeof nbQtPaint === 'function') nbQtPaint();   // 받은 해설을 보고 있는 화면에 바로 반영
   if(typeof reloadWorshipFromStorage === 'function') reloadWorshipFromStorage();
   const bmsAfter = localStorage.getItem('bookmarks');
   console.log('[sync] applyBackupData done — mode='+mode+', bookmarks count='+(bmsAfter?JSON.parse(bmsAfter).length:0));
@@ -9622,6 +9778,10 @@ function applyTombstonesToStore(key, jsonStr, tombs){
       return !(dt && (item.time || 0) <= dt);   // 삭제기록이 더 최신이면 제외
     });
     return JSON.stringify(out);
+  }
+
+  if(key === 'nbOrigSaved' && Array.isArray(data)){
+    return JSON.stringify(data.filter(x => { const dt = x ? tombTime(tombs, key, x.s+'~'+x.w) : 0; return x && !(dt && (x.t || 0) <= dt); }));
   }
 
   if(key === 'recentReads'){
@@ -9743,6 +9903,43 @@ function mergeJsonStrings(key, aStr, bStr){
     for(const c of (Array.isArray(a)?a:[])) if(c && c.id) byId[c.id] = c;
     for(const c of (Array.isArray(b)?b:[])) if(c && c.id) byId[c.id] = c;
     return JSON.stringify(Object.values(byId));
+  }
+
+  if(key === 'qtAi3'){   // 날짜·단락별로 더 나중에 만든 해설을 남긴다. 최근 7일치만
+    const out = Object.assign({}, a);
+    for(const day of Object.keys(b || {})){
+      const av = out[day], bv = b[day];
+      if(!av){ out[day] = bv; continue; }
+      const secs = Object.assign({}, av.secs);
+      for(const k of Object.keys((bv && bv.secs) || {})){
+        if(!secs[k] || (bv.secs[k].t || 0) > (secs[k].t || 0)) secs[k] = bv.secs[k];
+      }
+      out[day] = Object.assign({}, av, { secs });
+    }
+    return JSON.stringify(Object.fromEntries(Object.keys(out).sort().slice(-7).map(d => [d, out[d]])));
+  }
+
+  if(key === 'qtAiHead'){
+    const out = Object.assign({}, b, a);
+    return JSON.stringify(Object.fromEntries(Object.keys(out).sort().slice(-7).map(d => [d, out[d]])));
+  }
+
+  if(key === 'readDays'){
+    return JSON.stringify(Array.from(new Set([...(Array.isArray(a)?a:[]), ...(Array.isArray(b)?b:[])])).sort().slice(-800));
+  }
+
+  if(key === 'readLink'){   // 설정은 더 나중에 바꾼 쪽
+    return JSON.stringify((b && b.t || 0) > (a && a.t || 0) ? b : a);
+  }
+
+  if(key === 'nbOrigSaved'){
+    const by = {};
+    for(const x of [...(Array.isArray(a)?a:[]), ...(Array.isArray(b)?b:[])]){
+      if(!x) continue;
+      const id = x.s+'~'+x.w;
+      if(!by[id] || (x.t || 0) > (by[id].t || 0)) by[id] = x;
+    }
+    return JSON.stringify(Object.values(by).sort((x,y) => (y.t || 0) - (x.t || 0)));
   }
 
   if(key === 'readMarks'){
@@ -11470,6 +11667,7 @@ function nbQtStore(day, rec){
   const m = nbQtMap(); delete m[day]; if(rec) m[day] = rec;
   Object.keys(m).slice(0, -7).forEach(k => delete m[k]);   // 최근 7일치만 보관
   try{ localStorage.setItem('qtAi3', JSON.stringify(m)); }catch(e){ console.error('[QT] 저장 실패', e); }
+  if(rec && typeof gScheduleAutoUpload === 'function') gScheduleAutoUpload();
 }
 function nbQtGo(k){
   const [a,b] = nbQtRange();
@@ -11498,7 +11696,7 @@ async function nbQtRun(){
       let r = await window.__neulQt.step(key, rec.from, prior);
       if(r.err && r.err.indexOf('사용 한도') > 0){ await new Promise(ok => setTimeout(ok, 35000)); r = await window.__neulQt.step(key, rec.from, prior); }
       if(r.err) throw new Error(r.err);
-      rec.secs[key] = r; nbQtStore(day, rec); nbQtSaveHead();
+      r.t = Date.now(); rec.secs[key] = r; nbQtStore(day, rec); nbQtSaveHead();
     }
   }catch(e){
     console.error('[QT]', e);
@@ -11643,7 +11841,7 @@ setInterval(() => {
   if(_nbSecDay !== k){ _nbSecDay = k; _nbSec = 0; }
   if((_nbSec += 5) < 30) return;
   const days = nbReadDays();
-  if(days.indexOf(k) < 0){ days.push(k); localStorage.setItem('readDays', JSON.stringify(days.sort().slice(-800))); }
+  if(days.indexOf(k) < 0){ days.push(k); localStorage.setItem('readDays', JSON.stringify(days.sort().slice(-800))); if(typeof gScheduleAutoUpload === 'function') gScheduleAutoUpload(); }
 }, 5000);
 
 function nbStatusHtml(){
@@ -11800,11 +11998,12 @@ document.addEventListener('click', e => {
   if(o === 'more'){ const n = +t.dataset.n, box = t.parentNode; t.remove(); box.insertAdjacentHTML('beforeend', nboRefs(sheet._refs, n)); return; }
   if(o === 'hide'){ const on = sheet.classList.toggle('hide'); t.textContent = on ? '뜻 모두 보기' : '뜻 가리고 복습하기'; sheet.querySelectorAll('.nbo-card.show').forEach(x => x.classList.remove('show')); return; }
   if(o === 'reveal') return void t.classList.toggle('show');
-  if(o === 'del'){ const l = nboSaved(); l.splice(+t.dataset.n, 1); nboStore('nbOrigSaved', JSON.stringify(l)); nboPaint(); return nboOpenSaved(); }
+  if(o === 'del'){ const l = nboSaved(); l.splice(+t.dataset.n, 1).forEach(x => markTombstone('nbOrigSaved', x.s+'~'+x.w)); nboStore('nbOrigSaved', JSON.stringify(l)); nboPaint(); return nboOpenSaved(); }
   if(o === 'keep' && _nboCur){
     const l = nboSaved(), i = l.findIndex(s => s.s === _nboCur.s && s.w === _nboCur.w);
-    if(i < 0) l.unshift(_nboCur); else l.splice(i, 1);
-    nboStore('nbOrigSaved', JSON.stringify(l)); t.textContent = i < 0 ? '✓ 복습함에 있음 (빼기)' : '＋ 복습함에 담기';
+    if(i < 0) l.unshift(Object.assign({}, _nboCur, { t:Date.now() })); else l.splice(i, 1);
+    nboStore('nbOrigSaved', JSON.stringify(l));
+    if(i >= 0) markTombstone('nbOrigSaved', _nboCur.s+'~'+_nboCur.w); else if(typeof gScheduleAutoUpload === 'function') gScheduleAutoUpload(); t.textContent = i < 0 ? '✓ 복습함에 있음 (빼기)' : '＋ 복습함에 담기';
     const btn = document.querySelector('.nbo-tools [data-o="saved"]'); if(btn) btn.innerHTML = '복습함' + (l.length ? ' <em>' + l.length + '</em>' : '');
   }
 });
@@ -15129,11 +15328,13 @@ function bindHandlers(){
         case 'plan-ch': {
           const b = +el.dataset.book, c = +el.dataset.ch;
           // Toggle the read state manually
-          const m = getReadMap();
-          const k = b+':'+c;
-          if(m[k]) delete m[k];
-          else m[k] = Date.now();
-          saveReadMap(m);
+          linkedDo(() => {
+            const m = getReadMap();
+            const k = b+':'+c;
+            if(m[k]) delete m[k];
+            else m[k] = Date.now();
+            saveReadMap(m);
+          });
           render();
           break;
         }
@@ -15160,7 +15361,7 @@ function bindHandlers(){
           break;
         }
         case 'ns-check': {
-          nsToggleDay(+el.dataset.d);
+          linkedDo(() => nsToggleDay(+el.dataset.d));
           render();
           break;
         }
@@ -16531,6 +16732,15 @@ function openMoreSheet(){
     + '<div class="sheet-grip"></div>'
     + '<button class="sheet-close-x" data-more="closex" aria-label="닫기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'
     + '<div class="more-list">'
+    +   '<button class="more-row" data-more="sync">'
+    +     '<span class="more-ic">'+syncIcon()+'</span>'
+    +     '<span class="more-label">백업 · 기기 간 동기화<span class="more-sub">'+(gDriveEnabled()?'구글 드라이브 동기화 사용 중':'구글 로그인 · 백업 · 복원')+'</span></span>'
+    +   '</button>'
+    +   '<button class="more-row" data-more="link">'
+    +     '<span class="more-ic">'+menuIcon('plan')+'</span>'
+    +     '<span class="more-label">통독기록 관리<span class="more-sub">통합 · 개별 계산 설정</span></span>'
+    +     '<span aria-hidden="true">›</span>'
+    +   '</button>'
     +   '<button class="more-row" data-more="wake">'
     +     '<span class="more-ic">'+wakeLockIcon()+'</span>'
     +     '<span class="more-label">화면 항시 켜짐</span>'
@@ -16695,6 +16905,10 @@ function openMoreSheet(){
     const act = btn.dataset.more;
     if(act === 'closex'){
       closeSheet();
+    } else if(act === 'link'){
+      openLinkSheet();
+    } else if(act === 'sync'){
+      closeSheet(); openSyncPanel();
     } else if(act === 'wake'){
       toggleWakeLock();
       const sw = btn.querySelector('.more-sw');
