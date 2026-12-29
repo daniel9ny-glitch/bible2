@@ -5715,9 +5715,13 @@ body.nb-open #ai-fab{ display:none; }
 .nb-drawer button{ border:0; background:transparent; font-family:var(--ui-font); color:inherit; }
 .nb-dhead{ display:flex; justify-content:space-between; align-items:center; padding:0 4px 10px 12px; font-size:18px; }
 .nb-dhead button{ padding:10px; color:var(--text-soft); }
+.nb-dhead b{ display:flex; align-items:center; gap:8px; }
+.nb-dhead img{ width:26px; height:27px; object-fit:contain; }
+.nb-drawer nav h3{ margin:8px 0 2px; padding:8px 12px 0; border-top:1px solid var(--line-soft); font-size:12px; font-weight:800; color:var(--text-soft); }
+.nb-drawer nav h3:first-child{ margin-top:0; padding-top:0; border-top:0; }
 .nb-drawer nav a{ color:inherit; text-decoration:none; }
 .nb-drawer nav button.on{ background:var(--bg-hover); color:var(--gold); }
-.nb-drawer nav :is(button,a){ display:flex; align-items:center; gap:14px; width:100%; padding:12px; border-radius:14px; font-size:16px; font-weight:600; text-align:left; }
+.nb-drawer nav :is(button,a){ display:flex; align-items:center; gap:14px; width:100%; padding:10px 12px; border-radius:14px; font-size:16px; font-weight:600; text-align:left; }
 .nb-drawer nav svg{ color:var(--gold); width:22px; height:22px; flex:none; }
 .nb-drawer nav :is(button,a):active{ background:var(--bg-hover); }
 .nb-dfoot{ margin-top:auto; display:flex; gap:8px; padding-top:14px; }
@@ -11800,21 +11804,24 @@ function nbDrawerHtml(){
   const item = (act, icon, name, on) => '<button'+(on?' class="on" aria-current="page"':'')+' data-action="'+act+'">'+menuIcon(icon)+'<span>'+name+'</span></button>';
   return '<div class="nb-scrim" data-action="nb-close"></div>'
     + '<aside class="nb-drawer" id="nb-drawer" aria-label="메뉴" inert>'
-    + '<div class="nb-dhead"><b>늘성경</b><button data-action="nb-close" aria-label="메뉴 닫기">✕</button></div>'
+    + '<div class="nb-dhead"><b><img src="'+NEUL_LOGO_URI+'" alt="">늘성경</b><button data-action="nb-close" aria-label="메뉴 닫기">✕</button></div>'
     + '<nav>'
+    + '<h3>말씀</h3>'
     + item('books','pray','성경', v==='books'||v==='chapters'||v==='reading')
     + item('orig','scroll','원어 읽기', v==='orig')
     + '<a href="https://www.du.plus/duranno.com/qt" target="_blank" rel="noopener noreferrer" data-qt'+(nbQtReady()?' hidden':'')+'>'+menuIcon('leaf')+'<span>생명의 삶</span></a>'
     + '<button data-action="qt-ai" data-qtai'+(v==='qt'?' class="on" aria-current="page"':'')+(nbQtReady()?'':' hidden')+'>'+menuIcon('leaf')+'<span>생명의 삶</span><em class="nb-ai">AI</em></button>'
-    + item('prayer','antiphon','주기도·교독문', v==='prayer'||v.indexOf('antiphon')===0)
+    + item('search','search','성구검색', v==='search')
     + item('bookmarks','bookmark','북마크', v==='bookmarks')
+    + '<h3>성경읽기</h3>'
+    + item('mccheyne','cross','맥체인 성경읽기', v.indexOf('mccheyne')===0)
+    + item('neulsarang','plan','늘사랑 100일 통독', v.indexOf('neulsarang')===0)
+    + item('chrono','scroll','연대순 성경읽기', v==='chrono')
     + item('plan','plan','통독표', v==='plan')
-    + item('mccheyne','cross','맥체인', v.indexOf('mccheyne')===0)
-    + item('chrono','scroll','연대기 통독', v==='chrono')
-    + item('neulsarang','plan','100일통독', v.indexOf('neulsarang')===0)
+    + '<h3>예배·찬양</h3>'
+    + item('prayer','antiphon','주기도·교독문', v==='prayer'||v.indexOf('antiphon')===0)
     + item('hymn','music','찬송가', v.indexOf('hymn')===0)
     + item('worship','music','경배찬양', v.indexOf('worship')===0)
-    + item('search','search','성구검색', v==='search')
     + '</nav><div class="nb-dfoot"><button data-action="open-more">설정</button><button data-action="go-home">표지로</button></div></aside>';
 }
 function nbInstallMenu(app){
