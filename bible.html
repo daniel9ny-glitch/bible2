@@ -5849,10 +5849,6 @@ body.theme-eink .nb-qt-state i{ animation:none; }
 .nbo-card button{ border:0; background:transparent; color:var(--gold); font:600 12.5px var(--ui-font); } .nbo-card > button[data-o=del]{ grid-column:2; grid-row:1; color:var(--text-soft); }
 .nbo-card > button[data-o=ref]{ grid-column:1; grid-row:3; justify-self:start; padding:0; }
 #nbo-sheet.hide .nbo-card:not(.show) .m{ visibility:hidden; }
-#nbo-book{ width:100%; padding:11px; margin-bottom:12px; border:1px solid var(--line); border-radius:12px; background:var(--bg); color:var(--text); font:600 15px var(--ui-font); }
-.nbo-chs{ display:grid; grid-template-columns:repeat(auto-fill,minmax(48px,1fr)); gap:6px; }
-.nbo-chs button{ padding:11px 0; border:1px solid var(--line); border-radius:12px; background:transparent; color:var(--text); font:600 14px var(--ui-font); }
-.nbo-chs button.on{ background:var(--gold); color:var(--bg); }
 @media (min-width:1000px){
   .nbo-scrim{ display:none; }
   #nbo-sheet aside{ left:auto; top:64px; bottom:12px; right:12px; width:360px; max-height:none; border-radius:18px; }
@@ -10729,6 +10725,7 @@ function openJumpPanel(){
         const mode = btn.dataset.mode || 'bible';
         if(!book || !ch) return;
         closeJumpPanel();
+        if(state.view === 'orig' && mode === 'bible') return nboGo(book, ch);
         if(mode==='mc' && btn.dataset.mcMonth != null && btn.dataset.mcDay != null){
           setView({view:'reading', mc:{month:+btn.dataset.mcMonth, day:+btn.dataset.mcDay, idx:0}});
         } else if(mode==='ns' && btn.dataset.nsDay != null){
@@ -10986,6 +10983,7 @@ function jumpExecute(){
   closeJumpPanel();
   if(cat==='ot' || cat==='nt'){
     const b = jpSel.book, c = jpSel.ch, v = jpSel.vs;
+    if(state.view === 'orig') return nboGo(b, c, v > 1 ? v : 0);
     setView({view:'reading', book:b, ch:c, targetVs:v, targetBook:b, targetCh:c});
   } else if(cat==='hymn'){
     // 새찬송가 — 백/십/일 자리를 합쳐 장 번호로, 범위를 벗어나면 가장 가까운 유효 장으로 보정
@@ -11694,7 +11692,6 @@ function renderOrig(){
   }
   nboStore('nbOrigLast', key);
   const first = b === 1 && c === 1, last = b === 66 && c === findBook(66)[3];
-  const arrow = (d, label, path, off) => '<button class="nb-qt-arrow" data-o="step" data-d="'+d+'" aria-label="'+label+'"'+(off?' disabled':'')+'><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg></button>';
   const chip = (f, t) => '<button data-o="filter" data-f="'+f+'"'+(NBO.filter===f?' class="on"':'')+' aria-pressed="'+(NBO.filter===f)+'">'+t+'</button>';
   let body;
   if(NBO.err) body = '<div class="nb-qt-state" role="status"><b>'+NBO.err+'</b><button data-o="retry">다시 시도</button></div>';
@@ -11706,8 +11703,8 @@ function renderOrig(){
   }).join('');
   const saved = nboSaved().length;
   return `
-<header class="app-header nb-qt-header"><div class="app-header-inner">
-  <div class="nb-qt-nav">${arrow(-1,'이전 장','M15 5l-7 7 7 7',first)}<button class="nb-qt-date" data-o="pick" aria-haspopup="dialog"><b>${escapeHtml(bk[2])} ${c}${b===19?'편':'장'}</b><small>${he?'히브리어':'헬라어'} · 장 선택</small></button>${arrow(1,'다음 장','M9 5l7 7-7 7',last)}</div>
+<header class="app-header"><div class="app-header-inner">
+  <h1><span class="h1-link" data-action="title-nav" role="button" tabindex="0">${escapeHtml(bk[2])}<br><span class="h1-ch">${c}${b===19?'편':'장'}</span></span></h1>
   <span class="header-spacer"></span>
 </div></header>
 <main class="nbo${NBO.gloss?' gloss':''}" style="--nbo-fs:${NBO.fs/100}">
@@ -11716,7 +11713,12 @@ function renderOrig(){
   <nav class="nbo-tools" aria-label="문법 강조"><span>문법 강조</span>${chip('none','없음')}${chip('verb','동사')}${chip('noun','명사')}${chip('ptc','분사')}${chip('inf','부정사')}</nav>
   ${body}
   <p class="nbo-src">원어 분해: 늘성경 내장 원전분해 자료 · 사전·영어 뜻: STEPBible (CC BY 4.0)<br>원어와 번역의 단어는 일대일로 대응하지 않을 수 있습니다.</p>
-</main>`;
+</main>
+<nav class="bottom-nav">
+  <button data-o="step" data-d="-1"${first?' disabled':''}>◀ 이전 장</button>
+  <button class="nav-mid" data-action="title-nav" aria-label="권·장 선택" title="목록">${tocListIcon()}</button>
+  <button data-o="step" data-d="1"${last?' disabled':''}>다음 장 ▶</button>
+</nav>`;
 }
 function nboPaint(){ if(state.view !== 'orig') return; const y = window.scrollY; render(); window.scrollTo(0, y);
   if(NBO.hi){ const el = document.getElementById('nbo-v' + NBO.hi); if(el) el.scrollIntoView({ block:'center' }); } }
@@ -11765,20 +11767,12 @@ function nboOpenSaved(){
   nboSheet('복습함', list.length ? '<button class="nbo-btn" data-o="hide">뜻 가리고 복습하기</button>' + list.map((s, n) => '<div class="nbo-card" data-o="reveal"><span class="o">'+escapeHtml(s.w)+'</span><div class="m">'+escapeHtml(s.l)+' '+escapeHtml(s.p)+' · '+escapeHtml(s.k || '—')+'<small>'+escapeHtml(s.g)+'</small></div><button data-o="ref" data-r="'+s.ref+'">'+nboRefName(s.ref)+'</button><button data-o="del" data-n="'+n+'" aria-label="삭제">✕</button></div>').join('')
     : '<p class="nbo-mute">담은 단어가 없습니다. 본문에서 단어를 눌러 담아 보세요.</p>');
 }
-function nboPick(){
-  const d = nboSheet('장 선택', '<select id="nbo-book" aria-label="성경 책">'+bible.B.map(x => '<option value="'+x[0]+'"'+(x[0]===state.book?' selected':'')+'>'+escapeHtml(x[2])+'</option>').join('')+'</select><div class="nbo-chs"></div>');
-  const sel = d.querySelector('#nbo-book');
-  const fill = () => { const b = +sel.value; d.querySelector('.nbo-chs').innerHTML = Array.from({ length:findBook(b)[3] }, (_, i) => '<button data-o="ch" data-b="'+b+'" data-c="'+(i+1)+'"'+(b===state.book && i+1===state.ch?' class="on"':'')+'>'+(i+1)+'</button>').join(''); };
-  sel.addEventListener('change', fill); fill();
-}
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-o]'); if(!t) return;
   const o = t.dataset.o, sheet = document.getElementById('nbo-sheet');
   if(o === 'word') return void nboOpenWord(+t.dataset.v, +t.dataset.i);
   if(o === 'close') return nboClose();
-  if(o === 'pick') return nboPick();
   if(o === 'saved') return nboOpenSaved();
-  if(o === 'ch') return nboGo(+t.dataset.b, +t.dataset.c);
   if(o === 'ref'){ const p = t.dataset.r.split('.').map(Number); return nboGo(p[0], p[1], p[2]); }
   if(o === 'step'){ let b = state.book, c = state.ch + (+t.dataset.d); if(c < 1){ b--; c = findBook(b)[3]; } else if(c > findBook(b)[3]){ b++; c = 1; } return nboGo(b, c); }
   if(o === 'retry'){ NBO.key = ''; return nboPaint(); }
