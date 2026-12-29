@@ -5674,8 +5674,9 @@ body.nb .app-header, body.nb .app-header h1, body.nb .books-screen, body.nb .nb-
 body.nb .app-header{ border-color:transparent; box-shadow:none; }
 body.nb .books-screen{ padding:0 14px calc(32px + env(safe-area-inset-bottom,0px)); }
 .nb-status{ margin:6px 0 10px; padding:18px; border:1px solid var(--line); border-radius:20px; background:var(--bg-card); font-family:var(--ui-font); }
-.nb-status h2{ margin:0; font-size:18px; line-height:1.4; letter-spacing:-.03em; word-break:keep-all; }
-.nb-status p{ margin:4px 0 0; font-size:13px; color:var(--text-soft); }
+.nb-status h2{ margin:0; font-size:17px; line-height:1.4; letter-spacing:-.03em; word-break:keep-all; }
+.nb-status p{ margin:4px 0 0; font-size:13px; color:var(--text-soft); word-break:keep-all; }
+.nb-status p.nb-cheer{ margin-top:6px; font-size:14px; font-weight:700; color:var(--gold); }
 .nb-status ol{ display:flex; justify-content:space-between; margin:14px 0 0; padding:0; list-style:none; }
 .nb-status li{ display:flex; flex-direction:column; align-items:center; gap:4px; }
 .nb-status li i{ width:30px; height:30px; border-radius:50%; background:var(--bg-hover); font-style:normal; font-size:14px; font-weight:800; line-height:30px; text-align:center; }
@@ -7614,6 +7615,13 @@ function markCurrentRead(){ linkedDo(markCurrentReadOwn); }
 function markCurrentReadOwn(){
   const s = state;
   if(!s || s.view !== 'reading') return;
+  try{   // 읽기를 마친 장을 날짜별로 남긴다(표지의 오늘·이번 주 장수)
+    const segsOf = (plan, key) => ((linkItems()[plan].find(x => x[0] === key) || [])[1] || []).map(g => g[0]+':'+g[1]);
+    if(s.mc){ const ent = bible.C.find(e => e[0] === s.mc.month && e[1] === s.mc.day); if(ent) nbLogChapters(ent[2].flatMap((p, i) => segsOf('mc', mcKey(s.mc.month, s.mc.day, i)))); }
+    else if(s.ns){ const e = NEULSARANG_100.find(x => x[0] === s.ns.day); if(e) nbLogChapters(nsParseRange(e[1]).map(c => c.book+':'+c.ch)); }
+    else if(s.cr) nbLogChapters(segsOf('cr', String(s.cr.day)));
+    else nbLogChapters([s.book+':'+s.ch]);
+  }catch(e){ console.error('[readLog]', e); }
   if(s.mc){
     const ent = bible.C.find(e => e[0] === s.mc.month && e[1] === s.mc.day);
     if(ent){
@@ -9631,6 +9639,7 @@ const SYNC_KEYS = [
   'worshipCustom',   // 경배찬양 추가곡(나만의 악보) — 곡 전체 목록 동기화
   'worshipEdits',    // 경배찬양 제목/번호 편집
   'readDays',        // 읽은 날(연속 읽기 현황)
+  'readLog',         // 날짜별 읽은 장
   'readLink',        // 통독기록 관리: 통합·개별 설정
   'nbOrigSaved',     // 원어 읽기 복습함
   'qtAi3',           // 생명의 삶 AI 해설(최근 7일치)
@@ -9661,7 +9670,7 @@ function tombTime(tombs, store, id){
 }
 
 const SYNC_TIME_LS = 'syncLastTime';       // 마지막 동기화 시각
-const APP_BUILD = 'v1229-sync-qt';       // 코드 버전(새 파일 적용 여부 확인용)
+const APP_BUILD = 'v1229-cheer2';       // 코드 버전(새 파일 적용 여부 확인용)
 const SYNC_DRIVE_LS = 'syncDriveEnabled';  // 구글 드라이브 동기화 사용 중인지(자동 동기화 켜짐)
 
 // 현재 기기의 모든 기록을 하나의 객체로 모은다
@@ -9922,6 +9931,12 @@ function mergeJsonStrings(key, aStr, bStr){
   if(key === 'qtAiHead'){
     const out = Object.assign({}, b, a);
     return JSON.stringify(Object.fromEntries(Object.keys(out).sort().slice(-7).map(d => [d, out[d]])));
+  }
+
+  if(key === 'readLog'){
+    const out = Object.assign({}, a);
+    for(const d of Object.keys(b || {})) out[d] = Array.from(new Set([...(out[d] || []), ...(b[d] || [])]));
+    return JSON.stringify(Object.fromEntries(Object.keys(out).sort().slice(-40).map(d => [d, out[d]])));
   }
 
   if(key === 'readDays'){
@@ -11844,21 +11859,58 @@ setInterval(() => {
   if(days.indexOf(k) < 0){ days.push(k); localStorage.setItem('readDays', JSON.stringify(days.sort().slice(-800))); if(typeof gScheduleAutoUpload === 'function') gScheduleAutoUpload(); }
 }, 5000);
 
+// 표지 문구: 큰 글씨는 지금 상태, 아래 한 줄은 칭찬·도전·격려(날마다 하나씩, 하루 안에서는 고정)
+// gap = 마지막으로 읽은 날이 며칠 전인지(기록이 없으면 0), back = 오늘 다시 시작한 경우 쉰 날수
+function nbCheer(today, n, gap, back){
+  const d = new Date(), seed = Math.floor((d.getTime() - d.getTimezoneOffset()*60000) / 86400000);
+  const pick = a => a[seed % a.length];
+  if(today && n > 1){
+    const mile = {3:'작심삼일을 넘었습니다. 대단해요!', 7:'일주일 완주! 정말 잘하셨습니다 🎉', 14:'2주 연속! 좋은 습관이 자라고 있어요', 21:'3주 연속! 이제 말씀이 습관이 되어 갑니다',
+      30:'한 달 완주! 귀한 열매입니다 🎉', 50:'50일 달성! 놀라운 걸음입니다', 100:'100일 달성! 온 마음으로 박수를 보냅니다 🎉', 200:'200일! 말씀이 삶이 되었습니다', 365:'1년 완주! 할렐루야 🎉'};
+    const next = [3,7,14,21,30,50,100,200,365].find(x => x > n);
+    const list = ['참 잘하셨어요! 꾸준함이 아름답습니다.', '오늘의 만나를 챙기셨네요.', '말씀의 뿌리가 깊어지고 있습니다.', '멋집니다! 내일도 만나요.', '오늘 받은 말씀 한 구절을 마음에 담아 보세요.'];
+    if(next) list.push(next+'일 연속까지 '+(next-n)+'일 남았습니다. 도전!', next+'일 고지가 보입니다. '+(next-n)+'일만 더!');
+    return ['오늘 '+n+'일 연속으로 말씀을 읽으셨습니다', mile[n] || pick(list)];
+  }
+  if(today){
+    if(back > 0) return ['오늘 다시 말씀을 펴셨습니다', pick(['돌아오신 걸 환영합니다. 참 잘하셨어요!', '다시 시작한 오늘이 가장 귀합니다.', '좋아요! 내일도 읽으면 2일 연속입니다.'])];
+    return ['오늘 말씀을 읽으셨습니다', pick(['좋은 시작입니다! 내일도 도전해 보세요.', '첫걸음을 내디디셨네요. 내일이면 2일 연속!', '참 잘하셨어요. 3일 연속에 도전해 볼까요?'])];
+  }
+  if(n) return [n > 1 ? '어제까지 '+n+'일 연속으로 읽으셨습니다' : '어제 말씀을 읽으셨습니다', pick([
+    '오늘 읽으면 '+(n+1)+'일 연속! 도전해 보세요.', '한 장이면 충분합니다. 기록을 이어 가세요.', '오늘의 만나가 기다리고 있어요.', '여기서 멈추기엔 아까워요. 오늘도 함께!'])];
+  if(gap === 2) return ['어제 말씀을 읽지 않으셨어요', pick(['괜찮아요. 오늘 다시 이어 가면 됩니다.', '하루 쉬었으니 오늘은 한 장 도전!', '말씀은 오늘도 기다리고 있습니다.'])];
+  if(gap > 2) return [(gap-1)+'일째 말씀을 보지 않으셨어요', pick(['다시 시작해 보아요.', '늦지 않았습니다. 오늘 한 장부터 시작해요.', '괜찮아요. 시편 한 편으로 다시 시작해 볼까요?', '새 마음으로 다시 도전해 보아요!'])];
+  return ['오늘 첫 말씀을 읽어 보세요', pick(['한 장부터 시작해 볼까요?', '말씀과의 동행, 오늘 시작해요.', '3일 연속에 도전해 보세요!'])];
+}
+// 날짜별로 읽기를 마친 장 — readLog = { 'YYYY-MM-DD': ['책:장', …] } (동기화 대상)
+function nbReadLog(){ try{ return JSON.parse(localStorage.getItem('readLog')) || {}; }catch(e){ return {}; } }
+function nbLogChapters(keys){
+  if(!keys.length) return;
+  const log = nbReadLog(), k = nbDayKey(new Date()), set = new Set(log[k] || []), before = set.size;
+  keys.forEach(x => set.add(x));
+  if(set.size === before) return;
+  log[k] = Array.from(set);
+  localStorage.setItem('readLog', JSON.stringify(Object.fromEntries(Object.keys(log).sort().slice(-40).map(d => [d, log[d]]))));
+  if(typeof gScheduleAutoUpload === 'function') gScheduleAutoUpload();
+}
+function nbChapterCounts(){   // 이번 주는 주일(일요일)부터
+  const log = nbReadLog();
+  let week = 0;
+  for(let i = new Date().getDay(); i >= 0; i--) week += (log[nbDayKey(nbDaysAgo(i))] || []).length;
+  return { day:(log[nbDayKey(new Date())] || []).length, week };
+}
+
 function nbStatusHtml(){
   const set = new Set(nbReadDays());
   const today = set.has(nbDayKey(new Date()));
   let n = 0;
   for(let i = today ? 0 : 1; set.has(nbDayKey(nbDaysAgo(i))); i++) n++;
-  let title, sub;
-  if(today && n > 1){ title = n+'일 연속으로 말씀을 읽으셨습니다'; sub = '오늘도 말씀과 함께하셨습니다.'; }
-  else if(today){ title = '오늘 말씀을 읽으셨습니다'; sub = '내일도 읽으면 2일 연속입니다.'; }
-  else if(n){ title = n+'일 연속 읽기 중입니다'; sub = '오늘 읽으면 '+(n+1)+'일 연속이 됩니다.'; }
-  else {
-    let gap = 0;
-    for(let i = 2; i <= 365; i++){ if(set.has(nbDayKey(nbDaysAgo(i)))){ gap = i; break; } }
-    title = gap ? gap+'일 만에 오셨네요' : '오늘 첫 말씀을 읽어 보세요';
-    sub = gap ? '오늘부터 다시 시작해 볼까요?' : '읽은 날이 여기에 쌓입니다.';
-  }
+  const lastBefore = from => { for(let i = from; i <= 365; i++){ if(set.has(nbDayKey(nbDaysAgo(i)))) return i; } return 0; };
+  const gap = (!today && !n) ? lastBefore(2) : 0;
+  const back = (today && n === 1) ? Math.max(0, lastBefore(1) - 1) : 0;
+  const [title, cheer] = nbCheer(today, n, gap, back);
+  const cnt = nbChapterCounts();
+  const sub = '오늘 '+cnt.day+'장, 이번 주 총 '+cnt.week+'장 읽으셨습니다.';
   let week = '';
   for(let i = 6; i >= 0; i--){
     const d = nbDaysAgo(i), on = set.has(nbDayKey(d));
@@ -11870,7 +11922,7 @@ function nbStatusHtml(){
   try{ const mc = getMcMap(); add('mccheyne','맥체인', bible.C.filter(([m,d,ps]) => ps.every((x,i) => mc[mcKey(m,d,i)])).length, bible.C.length, '일'); }catch(e){}
   try{ const cr = getCrDone(); let c = 0; for(let d=1; d<=365; d++) if(cr[d]) c++; add('chrono','연대기 통독', c, 365, '일'); }catch(e){}
   try{ add('neulsarang','100일 통독', nsCompletedDays(), 100, '일'); }catch(e){}
-  return '<section class="nb-status"><h2>'+title+'</h2><p>'+sub+'</p><ol>'+week+'</ol>'
+  return '<section class="nb-status"><h2>'+title+'</h2><p class="nb-cheer">'+cheer+'</p><p>'+sub+'</p><ol>'+week+'</ol>'
     + '<div class="nb-plans">'+(plans.join('') || '<button data-action="plan"><span>통독을 시작하면 달성률이 여기에 표시됩니다</span></button>')+'</div></section>';
 }
 
