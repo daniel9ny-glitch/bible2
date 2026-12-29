@@ -11734,7 +11734,7 @@ function renderOrig(){
 </main>
 <nav class="bottom-nav">
   <button data-o="step" data-d="-1"${first?' disabled':''}>◀ 이전 장</button>
-  <button class="nav-mid" type="button" data-find aria-label="성구검색" title="성구검색">${NB_FIND_ICON}</button>
+  <button class="nav-mid" data-action="title-nav" aria-label="권·장 선택" title="목록">${tocListIcon()}</button>
   <button data-o="step" data-d="1"${last?' disabled':''}>다음 장 ▶</button>
 </nav>`;
 }
@@ -11896,7 +11896,7 @@ function nbInstallMenu(app){
   bar.querySelectorAll(':scope > .icon-btn[data-action="books"]').forEach(el => el.remove());   // '전체 목차' 아이콘은 메뉴의 '성경'이 대신한다
   bar.insertAdjacentHTML('afterbegin', '<button class="icon-btn nb-menu" data-action="nb-open" aria-label="메뉴 열기" aria-controls="nb-drawer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:block;margin:0 auto;"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>');
   // 어디서나 성구검색: 본문 화면은 하단 바에, 나머지는 상단에 (검색 화면은 제외)
-  if(state.view !== 'reading' && state.view !== 'orig' && state.view !== 'search' && !bar.querySelector('[data-find]')){
+  if(state.view !== 'reading' && state.view !== 'search' && !bar.querySelector('[data-find]')){
     const fb = '<button class="icon-btn" type="button" data-find aria-label="성구검색" aria-haspopup="dialog">' + NB_FIND_ICON + '</button>';
     const sp = bar.querySelector(':scope > .header-spacer'), ac = bar.querySelector(':scope > .header-actions');
     if(sp) sp.outerHTML = fb; else if(ac) ac.insertAdjacentHTML('beforebegin', fb); else bar.insertAdjacentHTML('beforeend', fb);
