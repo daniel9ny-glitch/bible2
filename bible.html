@@ -5760,7 +5760,8 @@ body.theme-eink .nb-drawer{ border-right:2px solid #000; transition:none; }
 .nb-qt-chips{ display:flex; gap:6px; overflow-x:auto; padding:12px 0; scrollbar-width:none; }
 .nb-qt-chips button{ flex:1 0 auto; border:1px solid var(--line); border-radius:99px; background:var(--bg-card); padding:7px 10px; font-family:var(--ui-font); font-size:13px; color:var(--text); }
 .nb-qt-chips{ gap:4px; }
-.nb-qt-chips button{ padding:7px 6px; white-space:nowrap; }
+.nb-qt-chips{ gap:3px; }
+.nb-qt-chips button{ padding:7px 3px; white-space:nowrap; }
 .nb-qt-text{ font-family:var(--bible-font); line-height:1.85; color:var(--verse-ink); word-break:keep-all; overflow-wrap:anywhere; }
 .nb-qt-sec{ background:var(--bg-card); border:1px solid var(--line); border-radius:18px; padding:18px 16px; margin-bottom:12px; }
 .nb-qt-sec h2{ display:flex; align-items:center; gap:9px; margin:0 0 12px; font-family:var(--ui-font); font-size:1em; color:var(--text); }
@@ -11449,8 +11450,8 @@ function renderQt(){
   if(window.__neulQt){
     const keys = NBQT_KEYS.filter(k => k !== 'sum' && secs[k]);
     const sum = secs.sum ? nbQtSection('sum', secs.sum) : (NBQT.busy === day && NBQT.step === 'sum' ? status : '');
-    const chips = keys.length ? '<nav class="nb-qt-chips" aria-label="단락 이동">'+['0'].concat(keys.map(k => k.slice(1))).map(n => '<button data-action="qt-sec" data-n="'+n+'">'+(n==='0'?'본문':NBQT_SHORT['s'+n])+'</button>').join('')+'</nav>' : '<div style="height:12px"></div>';
-    body = (secs.sum ? '<div style="height:12px"></div>' : '') + sum + chips + (from ? nbQtPassage(from) : '') + keys.map(k => nbQtSection(k, secs[k])).join('') + (NBQT.busy === day && NBQT.step === 'sum' ? '' : status);
+    const chips = keys.length ? '<nav class="nb-qt-chips" aria-label="단락 이동">'+['0'].concat(secs.sum ? ['sum'] : [], keys.map(k => k.slice(1))).map(n => '<button data-action="qt-sec" data-n="'+n+'">'+(n==='0'?'본문':n==='sum'?'요약':NBQT_SHORT['s'+n])+'</button>').join('')+'</nav>' : '<div style="height:12px"></div>';
+    body = chips + (from ? nbQtPassage(from) : '') + sum + keys.map(k => nbQtSection(k, secs[k])).join('') + (NBQT.busy === day && NBQT.step === 'sum' ? '' : status);
   } else body = status;
   if(nbQtReady()) setTimeout(nbQtFindLast, 0);
   const d = nbQtParse(day);
@@ -18085,7 +18086,7 @@ function chipsFor(){
     ['본문 지명·지도', '지금 보고 있는 본문에 나오는 지명을 chapter_places 도구로 찾아서 위치와 의미를 설명해 주세요. 지명이 없으면 없다고 말해 주세요.'],
     ['이 장 요약', '지금 보고 있는 본문을 요약해 주세요.'],
     ['역본 비교', cmpChipPrompt()], ['관련 구절', '지금 본문과 연결되는 다른 성경 구절을 찾아 주세요. 먼저 성경관주(get_commentary, source=gwanju)의 관련 구절을 가져오고, 부족하면 search_bible로 보충해 어떤 점에서 연결되는지 간단히 설명해 주세요.'], ['묵상 질문', '지금 본문으로 묵상 질문 3개를 만들어 주세요.']]);
-  return [['생명의 삶', QT_PROMPT], ['오늘 맥체인 읽기', '오늘 맥체인 통독 본문이 뭐야?'], ['단어 연구: 아가페', '"사랑"으로 번역된 헬라어 아가페(G26)의 뜻과 신약에서 쓰인 곳, 개역개정에서의 번역을 알려 주세요.'], ['요 3:16 주석', '요한복음 3장 16절을 만나주석과 매튜 헨리 주석은 어떻게 설명하는지 알려 주세요.'], ['말씀 찾기', '"두려워 말라"가 들어간 구절을 찾아 주세요.'], ['이 앱으로 뭘 할 수 있어?', '이 AI 도우미로 늘성경에서 어떤 일들을 할 수 있는지 알려 주세요.']];
+  return [['오늘 맥체인 읽기', '오늘 맥체인 통독 본문이 뭐야?'], ['단어 연구: 아가페', '"사랑"으로 번역된 헬라어 아가페(G26)의 뜻과 신약에서 쓰인 곳, 개역개정에서의 번역을 알려 주세요.'], ['요 3:16 주석', '요한복음 3장 16절을 만나주석과 매튜 헨리 주석은 어떻게 설명하는지 알려 주세요.'], ['말씀 찾기', '"두려워 말라"가 들어간 구절을 찾아 주세요.'], ['이 앱으로 뭘 할 수 있어?', '이 AI 도우미로 늘성경에서 어떤 일들을 할 수 있는지 알려 주세요.']];
 }
 function updateChips(){
   const box = $('#aid-chips'); if(!box) return; box.replaceChildren();
