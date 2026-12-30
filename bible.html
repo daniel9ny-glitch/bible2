@@ -9177,6 +9177,31 @@ function ttsStop(){
   ttsUpdateButton();
 }
 
+// 성구 표기를 말로 풀어 읽는다: "마 7:12-18" → "마태복음 7장 12에서 18절"
+function nbTtsRefs(text){
+  let t = String(text || '');
+  if(!/\d/.test(t)) return t;
+  const D = '\\s*[-–—~∼〜]\\s*';
+  // 약어 → 책 이름 (바로 뒤에 '장:절'이 올 때만)
+  const names = {};
+  ((typeof bible !== 'undefined' && bible && bible.B) || []).forEach(b => { if(b[1] && b[1] !== b[2]) names[b[1]] = b[2]; });
+  const abbrs = Object.keys(names).sort((a,z) => z.length - a.length);
+  if(abbrs.length) t = t.replace(new RegExp('(^|[^가-힣A-Za-z])(' + abbrs.join('|') + ')\\.?\\s*(?=\\d{1,3}\\s*[:：]\\s*[1-9])', 'g'), (m, pre, a) => pre + names[a] + ' ');
+  // 장:절 (범위·나열 포함)
+  t = t.replace(new RegExp('(\\d{1,3})\\s*[:：]\\s*([1-9]\\d{0,2})[ab]?(?:' + D + '(?:(\\d{1,3})\\s*[:：]\\s*)?(\\d{1,3})[ab]?)?((?:\\s*,\\s*\\d{1,3}(?:' + D + '\\d{1,3})?(?![\\d:：장편]))*)(?:\\s*절)?', 'g'),
+    (m, c, v, c2, v2, more, at, str) => {
+      const before = str.slice(Math.max(0, at - 8), at);
+      if(/(오전|오후|새벽|아침|낮|저녁|밤)\s*$/.test(before)) return m;   // 시각은 그대로
+      const u = /(시편|시)\s*$/.test(before) ? '편' : '장';
+      if(c2) return c + u + ' ' + v + '절에서 ' + c2 + u + ' ' + v2 + '절';
+      let out = c + u + ' ' + v + (v2 ? '에서 ' + v2 : '');
+      if(more) out += more.replace(new RegExp(D, 'g'), '에서 ');
+      return out + '절';
+    });
+  // "12-18절", "5~7장" 같은 범위
+  return t.replace(new RegExp('(\\d{1,3})[ab]?' + D + '(\\d{1,3})[ab]?\\s*(절|장|편)', 'g'), '$1에서 $2$3');
+}
+
 function ttsSpeakNext(){
   if(!ttsState.playing) return;
   if(ttsState.curIdx >= ttsState.queue.length){
@@ -9197,7 +9222,7 @@ function ttsSpeakNext(){
   const item = ttsState.queue[ttsState.curIdx];
   ttsHighlight(ttsFindVerseEl(item));
   ttsUpdateBar();
-  const u = new SpeechSynthesisUtterance(item.text);
+  const u = new SpeechSynthesisUtterance(nbTtsRefs(item.text));
   u.lang = 'ko-KR';
   if(ttsState.voice) u.voice = ttsState.voice;
   u.rate = ttsState.rate;
@@ -9756,7 +9781,7 @@ function tombTime(tombs, store, id){
 }
 
 const SYNC_TIME_LS = 'syncLastTime';       // 마지막 동기화 시각
-const APP_BUILD = 'v1231-underline';       // 코드 버전(새 파일 적용 여부 확인용)
+const APP_BUILD = 'v1232-tts-ref';       // 코드 버전(새 파일 적용 여부 확인용)
 const SYNC_DRIVE_LS = 'syncDriveEnabled';  // 구글 드라이브 동기화 사용 중인지(자동 동기화 켜짐)
 
 // 현재 기기의 모든 기록을 하나의 객체로 모은다
