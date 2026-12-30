@@ -2275,6 +2275,7 @@ body.dark{ --sel-bg:color-mix(in srgb, color-mix(in srgb, var(--gold) 65%, #0000
   color:var(--gold);text-align:center;margin-bottom:8px;
 }
 .sel-btns{ display:flex;gap:8px; }
+@media (max-width:560px){ .sel-btns{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; } .sel-btns .sel-act{ padding:7px 2px; white-space:nowrap; } }
 .sel-act{
   flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;
   padding:10px 4px;border-radius:13px;
@@ -5701,6 +5702,9 @@ body.nb .books-screen{ padding:0 14px calc(32px + env(safe-area-inset-bottom,0px
 html.plat-ios #aid-in, html.plat-ios input[type=search], html.plat-ios input[type=text], html.plat-ios input[type=password], html.plat-ios select{ font-size:16px !important; }
 /* 작은 휴대폰: 하단 단추가 화면 밖으로 밀리지 않게 */
 @media (max-width:380px){ .bottom-nav{ gap:4px; } .bottom-nav button{ padding-left:4px; padding-right:4px; white-space:nowrap; } .bottom-nav .nav-mid{ padding-left:9px; padding-right:9px; } }
+.nb-qt{ padding-bottom:calc(96px + env(safe-area-inset-bottom,0px)); }
+.nb-qt .tts-active{ background:color-mix(in srgb, var(--gold) 16%, transparent); border-radius:8px; }
+.verse-block.underlined .vtext{ text-decoration:underline; text-decoration-color:var(--gold); text-decoration-thickness:2px; text-underline-offset:5px; -webkit-text-decoration-skip:none; text-decoration-skip-ink:none; }
 .nb-copyright{ margin:18px 0 4px; text-align:center; font:12px/1.7 var(--ui-font); color:var(--text-soft); }
 .search-more, .nbf-more{ display:block; width:100%; margin:10px 0; padding:13px; border:1px solid var(--line); border-radius:12px; background:var(--bg-card); color:var(--gold); font:700 14px var(--ui-font); cursor:pointer; }
 .nb-status p{ margin:4px 0 0; font-size:13px; color:var(--text-soft); word-break:keep-all; }
@@ -7843,6 +7847,17 @@ function saveBookmarks(list){
 function isBookmarked(book, ch, vs){
   return getBookmarks().some(b => b.book===book && b.ch===ch && b.vs===vs);
 }
+// 밑줄은 형광펜 항목에 ul 표시를 붙여 저장한다(목록·동기화를 그대로 함께 씀)
+function nbMarkOf(book, ch, vs){ return getBookmarks().find(b => b.book===book && b.ch===ch && b.vs===vs); }
+function nbMarkClass(book, ch, vs){ const m = nbMarkOf(book, ch, vs); return m ? (m.ul ? ' underlined' : ' highlighted') : ''; }
+function nbSetMark(book, ch, vs, ul){
+  if(!nbMarkOf(book, ch, vs)) toggleBookmark(book, ch, vs);
+  const list = getBookmarks(), it = list.find(b => b.book===book && b.ch===ch && b.vs===vs);
+  if(!it) return;
+  if(ul) it.ul = 1; else delete it.ul;
+  it.time = Date.now();
+  saveBookmarks(list);
+}
 function toggleBookmark(book, ch, vs){
   let list = getBookmarks();
   const id = book+':'+ch+':'+vs;
@@ -9007,12 +9022,22 @@ function ttsCollectVerses(){
       });
     }
   }
+  // 생명의 삶 AI: 본문 다음에 해설을 화면 순서대로 문장 단위로 읽는다
+  if(state.view === 'qt') nbQtTtsEls().forEach((el, i) => {
+    const c = el.cloneNode(true); c.querySelectorAll(el.tagName === 'H2' || el.tagName === 'H4' ? 'i, button, .nb-qt-src' : '.nb-qt-src').forEach(x => x.remove());
+    const t = noFn(c.textContent).replace(/[*#`>•①-⑳✦↗]/g, ' ').replace(/\s+/g, ' ').trim();
+    (t.match(/[^.?!。]+[.?!。]?["”'’)\]]*\s*/g) || []).forEach(part => {   // 긴 문단은 중간에 끊기므로 나눠 읽는다
+      if(/[0-9A-Za-z가-힣]/.test(part)) out.push({ kind:'qt', itIdx:i, vs:0, part:out.length, text:part.trim() });
+    });
+  });
   return out;
 }
+function nbQtTtsEls(){ return Array.from(document.querySelectorAll('.nb-qt-side .nb-qt-sec > h2, .nb-qt-side .nb-qt-text > *')); }
 
 // 좌표로 현재 DOM에서 해당 절 블록을 찾는다 (리렌더 후에도 유효)
 function ttsFindVerseEl(item){
   if(!item) return null;
+  if(item.kind === 'qt') return nbQtTtsEls()[item.itIdx] || null;
   if(item.kind === 'intertest'){
     return document.querySelector('.cr-intertest [data-tts-it="'+item.itIdx+'"]');
   }
@@ -9363,7 +9388,7 @@ function ttsToggle(){
       let resumeIdx = 0;
       if(mark){
         const found = fresh.findIndex(it =>
-          it.book === mark.book && it.ch === mark.ch && it.vs === mark.vs);
+          it.book === mark.book && it.ch === mark.ch && it.vs === mark.vs && it.kind === mark.kind && it.part === mark.part);
         if(found >= 0) resumeIdx = found;
       }
       ttsState.curIdx = resumeIdx;
@@ -9731,7 +9756,7 @@ function tombTime(tombs, store, id){
 }
 
 const SYNC_TIME_LS = 'syncLastTime';       // 마지막 동기화 시각
-const APP_BUILD = 'v1229-fit';       // 코드 버전(새 파일 적용 여부 확인용)
+const APP_BUILD = 'v1231-underline';       // 코드 버전(새 파일 적용 여부 확인용)
 const SYNC_DRIVE_LS = 'syncDriveEnabled';  // 구글 드라이브 동기화 사용 중인지(자동 동기화 켜짐)
 
 // 현재 기기의 모든 기록을 하나의 객체로 모은다
@@ -11749,6 +11774,8 @@ function nbQtGo(k){
   const [a,b] = nbQtRange();
   NBQT.open = false;
   if(k < a || k > b) return;
+  if(ttsState.playing || ttsState.paused) ttsStop();
+  if(selMode) exitSelMode();
   NBQT.date = k === nbQtToday() ? '' : k;
   delete NBQT.err[k];
   render(); window.scrollTo(0,0);
@@ -11894,7 +11921,20 @@ function renderQt(){
     <div>${c && !NBQT.busy ? '<button data-action="qt-redo">↻ 다시 만들기</button>' : ''}<a href="https://www.du.plus/duranno.com/qt" target="_blank" rel="noopener noreferrer">두란노 원문 ↗</a></div>
     <p>AI가 만든 해설입니다. 본문과 대조해 읽어 주세요.</p>
   </div>
-</div>`;
+</div>
+<nav class="bottom-nav nb-qt-bar" aria-label="읽어주기">
+  <button data-action="qt-step" data-step="-1"${nbQtShift(day,-1)<a?' disabled':''}>◀ 이전 날</button>
+  <div class="nav-mid-slot">
+    <button class="nav-mid tts-stop-btn tts-mid-default${ttsState.playing ? '' : ' tts-disabled'}" data-action="tts-stop" aria-label="멈춤">${ttsStopIcon()}</button>
+    <button class="nav-mid tts-rate-btn tts-mid-rate" data-action="tts-rate-down" aria-label="재생 속도 느리게">${ttsRateDownContent()}</button>
+  </div>
+  <button class="nav-mid tts-btn${ttsState.playing && !ttsState.paused ? ' tts-blink' : ''}" data-action="toggle-tts" aria-label="읽어주기 재생 / 일시정지">${ttsIcon()}</button>
+  <div class="nav-mid-slot">
+    <button class="nav-mid tts-mid-default" type="button" data-find title="성구검색" aria-label="성구검색">${NB_FIND_ICON}</button>
+    <button class="nav-mid tts-rate-btn tts-mid-rate" data-action="tts-rate-up" aria-label="재생 속도 빠르게">${ttsRateUpContent()}</button>
+  </div>
+  <button data-action="qt-step" data-step="1"${nbQtShift(day,1)>b?' disabled':''}>다음 날 ▶</button>
+</nav>`;
 }
 
 // ===== 읽기 현황: 본문 화면을 하루에 30초 이상 보면 그날을 '읽은 날'로 기록 =====
@@ -12353,7 +12393,7 @@ function buildChapterRows(bookNum, ch, vFrom, vTo){
     const [mhdr, mbody] = renderVerseHtml(mt);
     const [shdr, sbody] = renderVerseHtml(st);
     const hdr = mhdr || khdr || shdr;
-    const highlighted = isBookmarked(bookNum, ch, v);
+    const markCls = nbMarkClass(bookNum, ch, v);
     const anchorV = noteCover[v];                 // 이 절을 덮는 메모의 끝절
     const inNote = anchorV !== undefined;          // 메모 범위 안의 절(하이라이트 대상)
     const isAnchor = inNote && anchorV === v;       // 메모 카드/점이 붙는 절
@@ -12369,7 +12409,7 @@ function buildChapterRows(bookNum, ch, vFrom, vTo){
     const rangeStartV = inNote ? (((allNotes[noteKey(bookNum,ch,anchorV)] || {}).vsStart) || anchorV) : v;
     const isRangeStart = inNote && v === rangeStartV;
     const isRangeEnd = inNote && v === anchorV;
-    let cls = 'verse-block' + (highlighted ? ' highlighted' : '');
+    let cls = 'verse-block' + markCls;
     if(inNote){
       cls += ' note-range';
       if(isRangeStart) cls += ' note-range-start';
@@ -12769,7 +12809,7 @@ function renderBookmarksList(){
       const text = stripForSearch(mArr[b.vs] || kArr[b.vs] || '');
       return `<div class="bookmark-item" data-action="goto-verse" data-book="${b.book}" data-ch="${b.ch}" data-vs="${b.vs}">
         <div class="bookmark-loc">${escapeHtml(book[2])} ${b.ch}:${b.vs}</div>
-        <div class="bookmark-text">${escapeHtml(text)}</div>
+        <div class="bookmark-text"${b.ul?' style="text-decoration:underline;text-decoration-color:var(--gold);text-underline-offset:4px;"':''}>${escapeHtml(text)}</div>
         ${bmTrHtml(b)}
         <button class="bookmark-del" data-action="del-bookmark" data-book="${b.book}" data-ch="${b.ch}" data-vs="${b.vs}" aria-label="삭제">×</button>
       </div>`;
@@ -12847,7 +12887,7 @@ function renderBookmarksList(){
   </div>
 </div></header>
 <div class="bm-tabs">
-  <button class="bm-tab${bmTab==='hl'?' active':''}" data-action="bm-tab" data-tab="hl">형광펜 <span class="bm-tab-n">${list.length}</span></button>
+  <button class="bm-tab${bmTab==='hl'?' active':''}" data-action="bm-tab" data-tab="hl">형광펜·밑줄 <span class="bm-tab-n">${list.length}</span></button>
   <button class="bm-tab${bmTab==='note'?' active':''}" data-action="bm-tab" data-tab="note">메모 <span class="bm-tab-n">${noteList.length}</span></button>
   <button class="bm-tab${bmTab==='med'?' active':''}" data-action="bm-tab" data-tab="med">묵상노트 <span class="bm-tab-n">${medList.length}</span></button>
 </div>
@@ -14720,7 +14760,7 @@ function crBuildRows(entry){
           const cls2 = crSynClassFor(col2Trans);
           synHtml += '<div class="'+cls2+'"><span class="vtext">'+runsToHtml(crSynText(r, col2Trans))+'</span></div>';
         }
-        beatHtml += '<div class="verse-block verse-row cr-syn-vrow'+(isBookmarked(r[0],r[1],r[2])?' highlighted':'')+'" data-book="'+r[0]+'" data-ch="'+r[1]+'" data-vs="'+r[2]+'"><div class="cr-syn-vnum">'+escapeHtml(crSynTag(r))+'</div>'
+        beatHtml += '<div class="verse-block verse-row cr-syn-vrow'+nbMarkClass(r[0],r[1],r[2])+'" data-book="'+r[0]+'" data-ch="'+r[1]+'" data-vs="'+r[2]+'"><div class="cr-syn-vnum">'+escapeHtml(crSynTag(r))+'</div>'
           + synHtml + '</div>';
       });
       rows += '<div class="cr-syn-beat">' + beatHtml + '</div>';
@@ -15042,7 +15082,7 @@ function render(){
   // 닫지 않으면 고아 오버레이가 남아 새 화면 위에서 탭을 가로채 먹통이 된다.
   { const _jp = document.getElementById('jump-overlay'); if(_jp){ try{ closeJumpPanel(); }catch(e){ _jp.remove(); } } }
   // 본문이 아니면 선택 모드 해제
-  if(state.view !== 'reading' && selMode){
+  if(state.view !== 'reading' && state.view !== 'qt' && selMode){
     selMode = false; selSet.clear();
     document.body.classList.remove('sel-mode');
     const sb = document.getElementById('sel-bar'); if(sb) sb.remove();
@@ -15250,7 +15290,7 @@ function bindHandlers(){
         case 'qt-sec': { const t = document.getElementById('qts'+el.dataset.n); if(t) window.scrollTo({ top:t.getBoundingClientRect().top + window.scrollY - 70, behavior:document.body.classList.contains('theme-eink') ? 'auto' : 'smooth' }); } break;
         case 'qt-step': nbQtGo(nbQtShift(nbQtDate(), Number(el.dataset.step))); break;
         case 'qt-run': nbQtRun(); break;
-        case 'qt-redo': nbQtStore(nbQtDate(), null); nbQtRun(); break;
+        case 'qt-redo': if(ttsState.playing || ttsState.paused) ttsStop(); nbQtStore(nbQtDate(), null); nbQtRun(); break;
         case 'qt-fs': changeFont(Number(el.dataset.step)); localStorage.setItem('qtFs', Math.min(28, Math.max(14, nbQtFontSize() + Number(el.dataset.step)))); render(); break;
         case 'install-app': triggerInstall(); break;
         case 'resume': {
@@ -15867,7 +15907,7 @@ function dragStop(){
   if(dragSel){ cancelAnimationFrame(dragSel.raf); dragSel = null; }
 }
 function setupLongPress(){
-  if(state.view !== 'reading') return;
+  if(state.view !== 'reading' && state.view !== 'qt') return;
   const screen = document.querySelector('.reading-screen');
   if(!screen) return;
 
@@ -16291,6 +16331,7 @@ function showSelBar(){
       '<div class="sel-count"><span id="sel-n">0</span>절 선택</div>'
     + '<div class="sel-btns">'
     +   '<button class="sel-act" data-selact="hl"><span>'+sheetPenIcon()+'</span>형광펜</button>'
+    +   '<button class="sel-act" data-selact="ul"><span>'+nbUlIcon+'</span>밑줄</button>'
     +   '<button class="sel-act" data-selact="note"><span>'+noteIcon()+'</span>메모</button>'
     +   '<button class="sel-act" data-selact="copy"><span>'+copyIcon()+'</span>복사</button>'
     +   '<button class="sel-act" data-selact="share"><span>'+neShareIcon()+'</span>공유</button>'
@@ -16306,6 +16347,7 @@ function showSelBar(){
     const act = btn.dataset.selact;
     if(act === 'cancel'){ exitSelMode(); }
     else if(act === 'hl'){ applyHighlightToSelection(); }
+    else if(act === 'ul'){ applyHighlightToSelection(true); }
     else if(act === 'note'){ openNoteForSelection(); }
     else if(act === 'copy'){ copySelection(); }
     else if(act === 'bookmark'){ openBookmarkPicker(); }
@@ -16318,19 +16360,21 @@ function updateSelBar(){
   const n = document.getElementById('sel-n');
   if(n) n.textContent = selSet.size;
 }
-function applyHighlightToSelection(){
+const nbUlIcon = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><path d="M7 4v7a5 5 0 0 0 10 0V4M5 20h14"/></svg>';
+function applyHighlightToSelection(ul){
   const vs = selectedVerses();
-  // 하나라도 형광펜 안 된 게 있으면 전체 켜기, 모두 켜져 있으면 전체 끄기
-  const anyOff = vs.some(x => !isBookmarked(x.b, x.c, x.v));
+  // 하나라도 그 표시가 아니면 전체 켜기, 모두 그 표시면 전체 끄기
+  const same = x => { const m = nbMarkOf(x.b, x.c, x.v); return !!m && !!m.ul === !!ul; };
+  const anyOff = vs.some(x => !same(x));
   vs.forEach(x => {
-    const on = isBookmarked(x.b, x.c, x.v);
-    if(anyOff && !on) toggleBookmark(x.b, x.c, x.v);
-    if(!anyOff && on) toggleBookmark(x.b, x.c, x.v);
+    if(anyOff) nbSetMark(x.b, x.c, x.v, ul);
+    else toggleBookmark(x.b, x.c, x.v);
   });
   exitSelMode();
-  render();
-  showToast(anyOff ? '형광펜으로 표시되었습니다' : '형광펜 해제됨');
+  nbRepaint();
+  showToast(ul ? (anyOff ? '밑줄을 그었습니다' : '밑줄을 지웠습니다') : (anyOff ? '형광펜으로 표시되었습니다' : '형광펜 해제됨'));
 }
+function nbRepaint(){ const y = window.scrollY; render(); if(state.view === 'qt') window.scrollTo(0, y); }
 function openNoteForSelection(){
   const vs = selectedVerses();
   if(vs.length === 0) return;
